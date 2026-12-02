@@ -56,6 +56,8 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td
 .ag{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ag:last-child{border-bottom:0}
 .ag-date{flex:none;width:54px;text-align:center;background:#eaf0f6;border-radius:10px;padding:7px 0;color:var(--navy)}.ag-date b{display:block;font-size:21px;line-height:1}.ag-date span{font-size:11px;text-transform:uppercase;font-weight:700}
 .ag-body{flex:1;font-size:14px}
+.money-box{background:#f5f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
+.calc{margin-top:10px;font-size:14px;color:var(--muted)}.calc b{display:block;font-size:18px;color:var(--green);margin-top:2px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
 @media(max-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.sync{display:none}td,th{padding:8px 6px}
  .cal button.day{min-height:54px;padding:3px}.ev{font-size:0;height:6px;padding:0;border-radius:3px;background:#e0a030}.ev.paid{background:#219568}.ev.partial{background:#4a86c0}}
@@ -115,11 +117,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
   <div class="mt"><label for="qEvent">Nombre del evento</label><input id="qEvent" placeholder="Ej. Orquesta Proa Naval"></div>
   <div class="mt"><label for="qPlace">Lugar</label><input id="qPlace" placeholder="Lugar del evento"></div>
   <div class="grid2 mt">
-   <div><label for="qStart">Hora de inicio</label><input id="qStart" placeholder="10:00 a. m."></div>
-   <div><label for="qEnd">Hora de terminación</label><input id="qEnd" placeholder="6:00 p. m."></div>
+   <div><label for="qStart">Hora de inicio</label><input id="qStart" type="time"></div>
+   <div><label for="qEnd">Hora de terminación</label><input id="qEnd" type="time"></div>
   </div>
-  <div class="mt"><label for="qServices">Servicios (uno por línea: descripción | precio)</label><textarea id="qServices" rows="3" placeholder="Sonido profesional | 15000&#10;Servicio de DJ | 4000" required></textarea></div>
-  <div class="mt"><label for="qEquipment">Equipamiento (uno por línea: cantidad | descripción)</label><textarea id="qEquipment" rows="4" placeholder="14 | Pedestales para micrófonos&#10;2 | Subwoofers dobles (uno por lado)"></textarea></div>
+  <div class="mt"><label for="qServices">Servicios incluidos (uno por línea)</label><textarea id="qServices" rows="3" placeholder="Sistema de sonido para orquesta&#10;Servicio de DJ" required></textarea></div>
+  <div class="mt"><label for="qEquipment">Equipamiento (uno por línea: cantidad y descripción)</label><textarea id="qEquipment" rows="4" placeholder="14 pedestales para micrófonos&#10;2 subwoofers dobles (uno por lado)"></textarea></div>
+  <div class="money-box mt">
+   <div class="grid2">
+    <div><label for="qPrice">Precio total (RD$)</label><input id="qPrice" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="Ej. 20000"></div>
+    <div><label for="qDisc">Descuento (opcional)</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="qDisc" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"><select id="qDiscType" style="width:auto;flex:none" aria-label="Tipo de descuento"><option value="monto">RD$</option><option value="pct">%</option></select></div></div>
+   </div>
+   <div id="qCalc" class="calc"></div>
+  </div>
   <div class="mt"><label for="qNotes">Notas / condiciones</label><textarea id="qNotes" rows="2" placeholder="Condiciones del servicio, horario límite, etc."></textarea></div>
   <p class="muted small" id="qErr" style="color:var(--red)"></p>
   <div class="form-actions"><button type="button" class="secondary" data-close="quoteModal">Cancelar</button><button type="submit">Guardar cotización</button></div>
@@ -207,7 +216,14 @@ let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.display='blo
 function ask(title,text){return new Promise(res=>{$('cfTitle').textContent=title;$('cfText').textContent=text;openModal('confirmModal');
  $('cfYes').onclick=()=>{closeModal('confirmModal');res(true)};$('cfNo').onclick=()=>{closeModal('confirmModal');res(false)}})}
 
-const total=q=>q.services.reduce((s,x)=>s+Number(x.price||0),0);
+const svcSum=q=>q.services.reduce((s,x)=>s+Number(x.price||0),0);
+const gross=q=>Number(q.price)>0?Number(q.price):svcSum(q);
+const discAmt=q=>{const d=Number(q.disc)||0;if(d<=0)return 0;return Math.min(gross(q),q.discType==='pct'?gross(q)*d/100:d)};
+const total=q=>Math.max(0,gross(q)-discAmt(q));
+const discLbl=q=>'Descuento'+(q.discType==='pct'?` (${q.disc}%)`:'');
+const svcRows=q=>q.services.map(s=>`<tr><td>${esc(s.name)}</td>${Number(s.price)>0?`<td class="num">${money(s.price)}</td>`:''}</tr>`).join('');
+function to12(v){const m=String(v||'').match(/^(\d{1,2}):(\d{2})$/);if(!m)return String(v||'').trim();const h=+m[1];return `${h%12||12}:${m[2]} ${h>=12?'p. m.':'a. m.'}`}
+function to24(s){if(!s)return '';const k=timeKey(s);return k===9999?'':String(Math.floor(k/60)%24).padStart(2,'0')+':'+String(k%60).padStart(2,'0')}
 const received=q=>data.payments.filter(p=>p.quoteId===q.id).reduce((s,p)=>s+Number(p.amount),0);
 const balance=q=>Math.max(0,total(q)-received(q));
 function status(q){const r=received(q),t=total(q);if(t<=0)return 'Sin precio';return r>=t?'Pagada':r>0?'Pago parcial':q.status||'Cotización pendiente'}
@@ -256,25 +272,30 @@ function nextNumber(){const n=data.quotes.map(q=>+((q.number.match(/(\d+)\s*$/)|
 function newQuote(){
  editingId=null;$('quoteForm').reset();$('qErr').textContent='';
  $('qNumber').value=nextNumber();$('qDate').value=today();
- $('qServices').value='Alquiler de equipo de sonido profesional | ';
+ $('qServices').value='Alquiler de equipo de sonido profesional';calcQ();
  $('quoteTitle').textContent='Nueva cotización';openModal('quoteModal')
 }
 function editQuote(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;editingId=id;$('qErr').textContent='';
  $('qNumber').value=q.number;$('qDate').value=q.date;$('qClient').value=q.client;$('qEvent').value=q.event||'';$('qPlace').value=q.place||'';
- $('qStart').value=q.start||'';$('qEnd').value=q.end||'';$('qNotes').value=q.notes||'';
- $('qServices').value=q.services.map(s=>`${s.name} | ${s.price}`).join('\n');
- $('qEquipment').value=q.equipment.map(x=>`${x[0]} | ${x[1]}`).join('\n');
+ $('qStart').value=to24(q.start);$('qEnd').value=to24(q.end);$('qNotes').value=q.notes||'';
+ $('qServices').value=q.services.map(s=>s.name).join('\n');
+ $('qEquipment').value=q.equipment.map(x=>`${x[0]} ${x[1]}`.trim()).join('\n');
+ $('qPrice').value=gross(q)||'';$('qDisc').value=q.disc||'';$('qDiscType').value=q.discType||'monto';calcQ();
  $('quoteTitle').textContent='Editar '+q.number;closeModal('detailModal');openModal('quoteModal')
 }
 $('quoteForm').onsubmit=e=>{
  e.preventDefault();
- const parse=(v,mode)=>v.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return mode==='s'?{name:(a[0]||'').trim(),price:Number((a[1]||'').replace(/[^\d.]/g,''))}:{qty:(a[0]||'').trim(),name:a.slice(1).join('|').trim()}}).filter(x=>x.name);
- const services=parse($('qServices').value,'s');
- if(!services.length||services.some(s=>!Number.isFinite(s.price)||s.price<=0)){$('qErr').textContent='Cada servicio necesita un precio mayor que 0. Ej.: Servicio de DJ | 4000';return}
+ const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
+ const services=lines($('qServices').value).map(name=>({name,price:0}));
+ const equipment=lines($('qEquipment').value).map(l=>{if(l.includes('|')){const a=l.split('|');return [a[0].trim(),a.slice(1).join('|').trim()]}const m=l.match(/^(\d+(?:[.,]\d+)?)\s*(?:[:\-]\s*)?(.+)$/);return m?[m[1],m[2].trim()]:['',l]}).filter(x=>x[1]);
+ const price=Number($('qPrice').value),disc=Number($('qDisc').value)||0,discType=$('qDiscType').value;
+ if(!services.length){$('qErr').textContent='Escribe al menos un servicio.';return}
+ if(!(price>0)){$('qErr').textContent='Escribe el precio total.';return}
+ if(disc<0||(discType==='pct'?disc>100:disc>price)){$('qErr').textContent='El descuento no puede ser mayor que el precio.';return}
  const num=$('qNumber').value.trim();
  if(data.quotes.some(q=>q.number===num&&q.id!==editingId)){$('qErr').textContent='Ya existe una cotización con el número '+num+'.';return}
- const q={id:editingId||'q'+Date.now(),number:num,date:$('qDate').value,client:$('qClient').value.trim(),event:$('qEvent').value.trim(),place:$('qPlace').value.trim(),start:$('qStart').value.trim(),end:$('qEnd').value.trim(),services,equipment:parse($('qEquipment').value,'e').map(x=>[x.qty,x.name]),notes:$('qNotes').value.trim(),status:'Cotización pendiente'};
+ const q={id:editingId||'q'+Date.now(),number:num,date:$('qDate').value,client:$('qClient').value.trim(),event:$('qEvent').value.trim(),place:$('qPlace').value.trim(),start:to12($('qStart').value),end:to12($('qEnd').value),services,equipment,price,disc,discType,notes:$('qNotes').value.trim(),status:'Cotización pendiente'};
  if(!data.clients.includes(q.client))data.clients.push(q.client);
  const i=data.quotes.findIndex(x=>x.id===editingId);if(i>=0)data.quotes[i]=q;else data.quotes.push(q);
  closeModal('quoteModal');showTab('quotes');persist(editingId?'Cotización actualizada':'Cotización guardada');editingId=null
@@ -305,22 +326,25 @@ async function deletePayment(id){
  if(!await ask('Eliminar entrada',`¿Borrar la entrada de ${money(p.amount)} del ${dateFmt(p.date)}?`))return;
  data.payments=data.payments.filter(x=>x.id!==id);closeModal('detailModal');persist('Entrada eliminada')
 }
+function calcQ(){const q={services:[],price:Number($('qPrice').value)||0,disc:Number($('qDisc').value)||0,discType:$('qDiscType').value},g=gross(q),d=discAmt(q);
+ $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`:''}
+$('qPrice').oninput=$('qDisc').oninput=$('qDiscType').onchange=calcQ;
 $('clientForm').onsubmit=e=>{e.preventDefault();const n=$('cName').value.trim();if(n&&!data.clients.includes(n))data.clients.push(n);closeModal('clientModal');persist('Cliente guardado')};
 
 function showDetail(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;const ps=data.payments.filter(p=>p.quoteId===id);
  $('detailContent').innerHTML=`<div class="row between"><h2>${esc(q.number)} ${pill(status(q))}</h2><button class="secondary" data-close="detailModal">Cerrar</button></div>
  <p><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Fecha:</b> ${dateFmt(q.date)}<br><b>Horario:</b> ${esc(q.start||'—')} – ${esc(q.end||'—')}</p>
- <h3>Servicios cotizados</h3><table><tbody>${q.services.map(s=>`<tr><td>${esc(s.name)}</td><td class="num">${money(s.price)}</td></tr>`).join('')}</tbody></table>
+ <h3>Servicios cotizados</h3><table><tbody>${svcRows(q)}</tbody></table>
  <h3>Equipamiento</h3>${q.equipment.length?`<table><tbody>${q.equipment.map(x=>`<tr><td class="num" style="width:50px">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Sin equipamiento detallado.</p>'}
- <p><b>Total cotizado:</b> ${money(total(q))}<br><b>Dinero recibido:</b> ${money(received(q))}<br><b>Saldo pendiente:</b> ${money(balance(q))}</p>
+ <p>${discAmt(q)?`<b>Precio:</b> ${money(gross(q))}<br><b>${discLbl(q)}:</b> −${money(discAmt(q))}<br>`:''}<b>Total cotizado:</b> ${money(total(q))}<br><b>Dinero recibido:</b> ${money(received(q))}<br><b>Saldo pendiente:</b> ${money(balance(q))}</p>
  <h3>Entradas registradas</h3>${ps.length?`<table><tbody>${ps.map(p=>`<tr><td>${dateFmt(p.date)} · ${esc(p.type)} · ${esc(p.method)}${p.note?`<br><span class="muted small">${esc(p.note)}</span>`:''}</td><td class="num">${money(p.amount)}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Todavía no hay pagos registrados.</p>'}
  <p class="muted small">${esc(q.notes)}</p>
  <div class="actions"><button data-act="sheet" data-id="${esc(q.id)}">Ver para imprimir / enviar</button><button class="green" data-act="pay" data-id="${esc(q.id)}">Registrar entrada</button><button class="secondary" data-act="edit" data-id="${esc(q.id)}">Editar</button><button class="danger" data-act="delq" data-id="${esc(q.id)}">Eliminar</button></div>`;
  openModal('detailModal')
 }
 function quoteText(q){
- return `MALDONADO AUDIOVISUAL\nCOTIZACIÓN ${q.number}\n\nFecha: ${dateFmt(q.date)}\nCliente: ${q.client}\nEvento: ${q.event}\nLugar: ${q.place}\nHorario: ${q.start} a ${q.end}\n\nSERVICIOS\n${q.services.map(s=>`• ${s.name}: ${money(s.price)}`).join('\n')}\n${q.equipment.length?`\nEQUIPAMIENTO\n${q.equipment.map(x=>`• ${x[0]} ${x[1]}`).join('\n')}\n`:''}\nTOTAL: ${money(total(q))}\n${q.notes?`\n${q.notes}\n`:''}\nCotización comercial · No es comprobante fiscal`;
+ return `MALDONADO AUDIOVISUAL\nCOTIZACIÓN ${q.number}\n\nFecha: ${dateFmt(q.date)}\nCliente: ${q.client}\nEvento: ${q.event}\nLugar: ${q.place}\nHorario: ${q.start} a ${q.end}\n\nSERVICIOS\n${q.services.map(s=>`• ${s.name}${Number(s.price)>0?': '+money(s.price):''}`).join('\n')}\n${q.equipment.length?`\nEQUIPAMIENTO\n${q.equipment.map(x=>`• ${x[0]} ${x[1]}`).join('\n')}\n`:''}${discAmt(q)?`\nPrecio: ${money(gross(q))}\n${discLbl(q)}: -${money(discAmt(q))}`:''}\nTOTAL: ${money(total(q))}\n${q.notes?`\n${q.notes}\n`:''}\nCotización comercial · No es comprobante fiscal`;
 }
 function showSheet(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;closeModal('detailModal');
@@ -328,9 +352,9 @@ function showSheet(id){
  $('sheetContent').innerHTML=`<div class="actions no-print" style="justify-content:flex-end;margin-bottom:10px"><button data-act="pdf" data-id="${esc(q.id)}">${PC?'Guardar PDF':'PDF / Enviar'}</button><button class="secondary" data-act="print" data-id="${esc(q.id)}">Imprimir</button><button class="green" data-act="copyq" data-id="${esc(q.id)}">${txtBtn}</button><button class="secondary" data-close="sheetModal">Cerrar</button></div>
  <h1>MALDONADO AUDIOVISUAL</h1><p style="text-align:center;margin:-6px 0 14px;letter-spacing:1px"><b>COTIZACIÓN</b></p>
  <p><b>Número:</b> ${esc(q.number)} &nbsp; <b>Fecha:</b> ${dateFmt(q.date)}<br><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Horario:</b> ${esc(q.start)} a ${esc(q.end)}</p>
- <h3>Servicios</h3><table><thead><tr><th>Servicio</th><th class="num">Precio</th></tr></thead><tbody>${q.services.map(s=>`<tr><td>${esc(s.name)}</td><td class="num">${money(s.price)}</td></tr>`).join('')}</tbody></table>
+ <h3>Servicios</h3><table><thead><tr><th>Servicio</th>${svcSum(q)>0?'<th class="num">Precio</th>':''}</tr></thead><tbody>${svcRows(q)}</tbody></table>
  ${q.equipment.length?`<h3>Equipamiento</h3><table><thead><tr><th class="num">Cant.</th><th>Descripción</th></tr></thead><tbody>${q.equipment.map(x=>`<tr><td class="num" style="width:60px">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table>`:''}
- <div class="tot">TOTAL: ${money(total(q))}</div>${q.notes?`<div class="notice" style="background:#f1f4f8;border-color:#dce4ed;color:#172335">${esc(q.notes)}</div>`:''}
+ ${discAmt(q)?`<div style="text-align:right;margin-top:12px">Precio: ${money(gross(q))}<br>${discLbl(q)}: −${money(discAmt(q))}</div>`:''}<div class="tot">TOTAL: ${money(total(q))}</div>${q.notes?`<div class="notice" style="background:#f1f4f8;border-color:#dce4ed;color:#172335">${esc(q.notes)}</div>`:''}
  <p class="muted small" style="text-align:center">Cotización comercial · No es comprobante fiscal</p>`;
  openModal('sheetModal')
 }
@@ -352,9 +376,10 @@ function makePDF(q){
    const l=doc.splitTextToSize(String(right?a:b),right?W-M*2-140:W-M*2-70),h=l.length*13+12;need(h);
    if(right){doc.text(l,M+8,y+16);doc.text(String(b),W-M-8,y+16,{align:'right'})}else{doc.text(String(a),M+8,y+16);doc.text(l,M+60,y+16)}
    y+=h;doc.setDrawColor(220,228,237);doc.line(M,y,W-M,y)})};
- table('Servicios',['Servicio','Precio'],q.services.map(s=>[s.name,money(s.price)]),true);
+ table('Servicios',['Servicio',svcSum(q)>0?'Precio':''],q.services.map(s=>[s.name,Number(s.price)>0?money(s.price):'']),true);
  if(q.equipment.length)table('Equipamiento',['Cant.','Descripción'],q.equipment.map(x=>[x[0],x[1]]),false);
- y+=30;need(30);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('TOTAL: '+money(total(q)),W-M,y,{align:'right'});
+ y+=24;if(discAmt(q)){need(44);doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('Precio: '+money(gross(q)),W-M,y,{align:'right'});y+=16;doc.text(discLbl(q)+': -'+money(discAmt(q)),W-M,y,{align:'right'});y+=24}else y+=6;
+ need(30);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('TOTAL: '+money(total(q)),W-M,y,{align:'right'});
  if(q.notes){doc.setFont('helvetica','normal');doc.setFontSize(10);const l=doc.splitTextToSize(q.notes,W-M*2-24),h=l.length*13+20;y+=20;need(h);doc.setFillColor(241,244,248);doc.rect(M,y,W-M*2,h,'F');doc.text(l,M+12,y+17);y+=h}
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9);doc.setTextColor(101,114,134);doc.setFont('helvetica','normal');doc.text('Cotización comercial · No es comprobante fiscal',W/2,H-30,{align:'center'})}
  return doc.output('datauristring').split(',')[1];

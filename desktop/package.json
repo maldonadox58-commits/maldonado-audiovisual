@@ -1,0 +1,33 @@
+{
+  "name": "maldonado-audiovisual-pc",
+  "version": "0.1.0",
+  "description": "Maldonado Audiovisual - Sistema de facturación para Windows",
+  "main": "main.js",
+  "author": "Pedro Maldonado",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.maldonado.audiovisual.pc",
+    "productName": "Maldonado Audiovisual",
+    "artifactName": "Maldonado-Audiovisual-Instalador.exe",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "icon.ico", "www/**/*"],
+    "win": { "target": "nsis", "icon": "icon.ico" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Maldonado Audiovisual",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico"
+    }
+  }
+}

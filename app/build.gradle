@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.maldonado.audiovisual'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.maldonado.audiovisual'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "0.1." + (System.getenv('VERSION_CODE') ?: '1')
+    }
+
+    signingConfigs {
+        ma {
+            storeFile file('maldonado.keystore')
+            storePassword 'maldonado26'
+            keyAlias 'maldonado'
+            keyPassword 'maldonado26'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.ma
+        }
+        debug { signingConfig signingConfigs.ma }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

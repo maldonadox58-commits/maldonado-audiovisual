@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14243a">
+<title>Maldonado Audiovisual · Sistema de facturación</title>
+<style>
+:root{--navy:#14243a;--blue:#285a83;--bg:#f3f6fa;--card:#fff;--text:#172335;--muted:#657286;--line:#dce4ed;--green:#16734d;--amber:#a86408;--red:#b33b36;color-scheme:light}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow-x:clip}
+header{background:linear-gradient(135deg,#14243a,#285a83);color:#fff;padding:22px 16px 20px}
+.wrap{max-width:1050px;margin:auto;padding:0 14px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border:1px solid #ffffff55;border-radius:13px;display:grid;place-items:center;font-size:23px;flex:none}
+h1{font-size:21px;letter-spacing:.7px;margin:0}header p{margin:3px 0 0;color:#d7e5f2;font-size:12px;letter-spacing:1px}
+.sync{margin-left:auto;font-size:12px;background:#ffffff1f;border:1px solid #ffffff40;border-radius:99px;padding:5px 10px;white-space:nowrap}
+main{max-width:1050px;margin:18px auto;padding:0 14px 40px}
+.nav{display:flex;gap:8px;overflow:auto;padding:0 0 12px}
+.nav button{flex:none;white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--navy);padding:10px 14px;border-radius:10px;font-weight:650}
+.nav button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:0 2px 8px #14243a08}
+.metric small{display:block;color:var(--muted);font-size:13px}.metric strong{display:block;font-size:clamp(17px,4.5vw,22px);margin-top:4px;white-space:nowrap}
+.panel{margin:12px 0}.panel h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 13px;min-height:42px;background:var(--navy);color:#fff;font-weight:650;font-size:14px}
+button.secondary{background:#eaf0f6;color:var(--navy)}button.green{background:var(--green)}button.danger{background:#fff0ef;color:var(--red);border:1px solid #f0cecb}
+button.x{min-height:32px;padding:4px 9px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7fb0dd;outline-offset:1px}
+input,select,textarea{width:100%;border:1px solid #cbd6e2;border-radius:9px;padding:10px 11px;font:16px/1.4 inherit;font-family:inherit;background:#fff;color:var(--text)}
+label{display:block;font-size:13px;font-weight:700;color:#4d5b6d;margin:0 0 5px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#526176;background:#f1f5f9;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td.num,th.num{text-align:right;white-space:nowrap}
+.pill{display:inline-block;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:750;background:#edf2f7;color:#44546a;white-space:nowrap}
+.pill.paid{background:#e5f5ed;color:#176342}.pill.pending{background:#fff3dd;color:#8b5709}.pill.partial{background:#eaf2fb;color:#245c91}
+.muted{color:var(--muted)}.small{font-size:13px}.hidden{display:none!important}.empty{padding:25px;text-align:center;color:var(--muted)}
+.progress{height:8px;background:#e9eef4;border-radius:9px;overflow:hidden;margin-top:8px;min-width:70px}.progress span{display:block;height:100%;background:#219568}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.amount{font-weight:750;white-space:nowrap}
+.notice{background:#fff8e9;border:1px solid #f0dfb7;color:#735015;border-radius:11px;padding:11px 13px;font-size:13px}
+.modal{position:fixed;inset:0;background:#101d2dbb;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+.modal.open{display:flex}.dialog{background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+.dialog h2{margin:0 0 14px;font-size:19px}.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px;flex-wrap:wrap}
+.mt{margin-top:10px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 16px;border-radius:11px;font-size:14px;z-index:9;max-width:92vw;box-shadow:0 6px 20px #0004;display:none}
+.sheet h1{text-align:center;color:var(--navy);font-size:22px}.sheet h3{margin:16px 0 6px;font-size:15px}.sheet .tot{text-align:right;font-size:18px;font-weight:800;margin:12px 0}
+.sheet table td,.sheet table th{border:1px solid #d3dbe5}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.cal-head h2{margin:0;text-transform:capitalize;text-align:center;flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
+.cal button.day{background:#fff;color:var(--text);padding:4px;border:1px solid var(--line);border-radius:9px;font-weight:400;font-size:12px;min-height:78px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;text-align:left;overflow:hidden}
+.cal button.day.out{opacity:.4}.cal button.day.today{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.cal button.day.sel{background:#eaf2fb}
+.day .dn{font-weight:700;font-size:12px}.day.today .dn{color:var(--blue)}
+.ev{display:block;font-size:11px;line-height:1.25;border-radius:5px;padding:2px 4px;background:#fff3dd;color:#8b5709;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ev.paid{background:#e5f5ed;color:#176342}.ev.partial{background:#eaf2fb;color:#245c91}
+.ag{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ag:last-child{border-bottom:0}
+.ag-date{flex:none;width:54px;text-align:center;background:#eaf0f6;border-radius:10px;padding:7px 0;color:var(--navy)}.ag-date b{display:block;font-size:21px;line-height:1}.ag-date span{font-size:11px;text-transform:uppercase;font-weight:700}
+.ag-body{flex:1;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
+@media(max-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.sync{display:none}td,th{padding:8px 6px}
+ .cal button.day{min-height:54px;padding:3px}.ev{font-size:0;height:6px;padding:0;border-radius:3px;background:#e0a030}.ev.paid{background:#219568}.ev.partial{background:#4a86c0}}
+@media print{#app>*:not(#sheetModal){display:none!important}#sheetModal{position:static;display:block;background:none;padding:0}#sheetModal .dialog{max-height:none;border-radius:0;padding:0}.no-print{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="wrap brand"><div class="logo">♫</div><div><h1>MALDONADO AUDIOVISUAL</h1><p>SISTEMA DE FACTURACIÓN · COTIZACIÓN Y FACTURA</p></div><span class="sync" id="sync"></span></div></header>
+<main>
+ <div class="nav">
+  <button class="active" data-tab="dashboard">Inicio</button>
+  <button data-tab="calendar">Calendario</button>
+  <button data-tab="quotes">Cotizaciones</button>
+  <button data-tab="payments">Movimientos de dinero</button>
+  <button data-tab="clients">Clientes</button>
+ </div>
+ <section id="dashboard">
+  <div class="cards">
+   <div class="card metric"><small>Total cotizado</small><strong id="mQuoted">RD$0</strong></div>
+   <div class="card metric"><small>Dinero recibido</small><strong id="mReceived">RD$0</strong></div>
+   <div class="card metric"><small>Saldo por cobrar</small><strong id="mDue">RD$0</strong></div>
+   <div class="card metric"><small>Cotizaciones abiertas</small><strong id="mOpen">0</strong></div>
+  </div>
+  <div class="panel"><div class="row between"><h2>Próximas actividades</h2><button class="secondary" data-tab="calendar">Ver calendario</button></div><div id="upNext"></div></div>
+  <div class="panel">
+   <div class="row between"><h2>Resumen de cobros</h2><button class="green" data-act="pay">＋ Registrar entrada</button></div>
+   <div class="notice">Registra cada entrada de dinero por separado: avance, abono, pago parcial o pago final. El sistema suma los cobros y calcula el saldo automáticamente.</div>
+  </div>
+  <div class="panel"><div class="row between"><h2>Trabajos recientes</h2><button class="secondary" data-act="newq">＋ Nueva cotización</button></div><div id="recent"></div></div>
+  <div class="panel"><div class="row between"><h2>Copia de seguridad</h2><div class="actions"><button class="secondary" data-act="backup">Guardar respaldo</button><button class="secondary" data-act="restore">Restaurar</button></div></div><p class="muted small" id="backupInfo" style="margin:8px 0 0"></p></div>
+ </section>
+ <section id="calendar" class="hidden">
+  <div class="panel"><div class="cal-head"><button class="secondary x" data-act="calprev" aria-label="Mes anterior">‹</button><h2 id="calTitle"></h2><button class="secondary x" data-act="caltoday">Hoy</button><button class="secondary x" data-act="calnext" aria-label="Mes siguiente">›</button></div><div class="cal" id="cal"></div><p class="muted small" style="margin:8px 0 0">Toca un día para ver sus actividades. Amarillo: pendiente · Azul: pago parcial · Verde: pagada.</p></div>
+  <div class="panel" id="calList"><div class="row between"><h2 id="calDayTitle">Próximas actividades</h2><span id="calDayAct"></span></div><div id="calDay"></div></div>
+ </section>
+ <section id="quotes" class="hidden">
+  <div class="panel"><div class="row between"><h2>Cotizaciones</h2><button data-act="newq">＋ Crear cotización</button></div><div id="quoteList"></div></div>
+ </section>
+ <section id="payments" class="hidden">
+  <div class="panel"><div class="row between"><h2>Movimientos de dinero</h2><button class="green" data-act="pay">＋ Registrar entrada</button></div><div id="paymentList"></div></div>
+ </section>
+ <section id="clients" class="hidden">
+  <div class="panel"><div class="row between"><h2>Clientes registrados</h2><button data-act="newc">＋ Agregar cliente</button></div><div id="clientList"></div></div>
+ </section>
+ <footer id="foot"></footer>
+</main>
+
+<div class="modal" id="quoteModal"><div class="dialog">
+ <h2 id="quoteTitle">Nueva cotización</h2>
+ <form id="quoteForm">
+  <div class="grid2">
+   <div><label for="qNumber">Número</label><input id="qNumber" required></div>
+   <div><label for="qDate">Fecha del evento</label><input id="qDate" type="date" required></div>
+  </div>
+  <div class="mt"><label for="qClient">Cliente</label><input id="qClient" list="clientOptions" required placeholder="Nombre del cliente"><datalist id="clientOptions"></datalist></div>
+  <div class="mt"><label for="qEvent">Nombre del evento</label><input id="qEvent" placeholder="Ej. Orquesta Proa Naval"></div>
+  <div class="mt"><label for="qPlace">Lugar</label><input id="qPlace" placeholder="Lugar del evento"></div>
+  <div class="grid2 mt">
+   <div><label for="qStart">Hora de inicio</label><input id="qStart" placeholder="10:00 a. m."></div>
+   <div><label for="qEnd">Hora de terminación</label><input id="qEnd" placeholder="6:00 p. m."></div>
+  </div>
+  <div class="mt"><label for="qServices">Servicios (uno por línea: descripción | precio)</label><textarea id="qServices" rows="3" placeholder="Sonido profesional | 15000&#10;Servicio de DJ | 4000" required></textarea></div>
+  <div class="mt"><label for="qEquipment">Equipamiento (uno por línea: cantidad | descripción)</label><textarea id="qEquipment" rows="4" placeholder="14 | Pedestales para micrófonos&#10;2 | Subwoofers dobles (uno por lado)"></textarea></div>
+  <div class="mt"><label for="qNotes">Notas / condiciones</label><textarea id="qNotes" rows="2" placeholder="Condiciones del servicio, horario límite, etc."></textarea></div>
+  <p class="muted small" id="qErr" style="color:var(--red)"></p>
+  <div class="form-actions"><button type="button" class="secondary" data-close="quoteModal">Cancelar</button><button type="submit">Guardar cotización</button></div>
+ </form>
+</div></div>
+
+<div class="modal" id="paymentModal"><div class="dialog">
+ <h2>Registrar entrada de dinero</h2>
+ <form id="paymentForm">
+  <div><label for="pQuote">Cotización / trabajo</label><select id="pQuote" required></select></div>
+  <div class="grid2 mt">
+   <div><label for="pDate">Fecha de entrada</label><input id="pDate" type="date" required></div>
+   <div><label for="pAmount">Monto recibido (RD$)</label><input id="pAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="Ej. 5000"></div>
+  </div>
+  <div class="grid2 mt">
+   <div><label for="pType">Tipo de entrada</label><select id="pType"><option>Avance</option><option>Abono</option><option>Pago final</option><option>Otro ingreso</option></select></div>
+   <div><label for="pMethod">Método de pago</label><select id="pMethod"><option>Efectivo</option><option>Transferencia</option><option>Depósito</option><option>Cheque</option><option>Otro</option></select></div>
+  </div>
+  <div class="mt"><label for="pNote">Referencia / nota (opcional)</label><input id="pNote" placeholder="Banco, referencia o comentario"></div>
+  <p class="small" id="pWarn" style="color:var(--amber)"></p>
+  <div class="form-actions"><button type="button" class="secondary" data-close="paymentModal">Cancelar</button><button type="submit" class="green">Guardar entrada</button></div>
+ </form>
+</div></div>
+
+<div class="modal" id="clientModal"><div class="dialog">
+ <h2>Agregar cliente</h2><form id="clientForm">
+ <label for="cName">Nombre del cliente o institución</label><input id="cName" required>
+ <div class="form-actions"><button type="button" class="secondary" data-close="clientModal">Cancelar</button><button type="submit">Guardar cliente</button></div>
+ </form>
+</div></div>
+
+<div class="modal" id="restoreModal"><div class="dialog">
+ <h2>Restaurar respaldo</h2>
+ <p class="muted small">Elige el archivo de respaldo o pega su texto (por ejemplo, el que copiaste en la página de Claude). Esto reemplaza todos los datos actuales.</p>
+ <input type="file" id="rFile" accept=".json,.txt,application/json,text/plain">
+ <textarea id="rText" rows="6" class="mt" placeholder='{"quotes":[...],"payments":[...],"clients":[...]}'></textarea>
+ <p class="small" id="rErr" style="color:var(--red)"></p>
+ <div class="form-actions"><button type="button" class="secondary" data-close="restoreModal">Cancelar</button><button type="button" class="danger" id="rGo">Reemplazar datos</button></div>
+</div></div>
+
+<div class="modal" id="confirmModal"><div class="dialog" style="max-width:420px">
+ <h2 id="cfTitle">¿Seguro?</h2><p id="cfText" class="muted"></p>
+ <div class="form-actions"><button type="button" class="secondary" id="cfNo">Cancelar</button><button type="button" class="danger" id="cfYes">Sí, continuar</button></div>
+</div></div>
+
+<div class="modal" id="detailModal"><div class="dialog" id="detailContent"></div></div>
+<div class="modal" id="sheetModal"><div class="dialog sheet" id="sheetContent"></div></div>
+<div id="toast"></div>
+</div>
+<script>
+{
+const KEY='maldonado_audiovisual_admin_v1';
+const NF=window.NativeFiles||null,PC=!!(NF&&NF.desktop);
+const $=id=>document.getElementById(id);
+const money=n=>'RD$'+Number(n||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateFmt=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const fileSafe=s=>String(s).replace(/[\\/:*?"<>|]/g,'').trim();
+let data,editingId=null;
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+let [calY,calM]=(()=>{const t=today().split('-');return [+t[0],+t[1]-1]})(),calSel=null;
+const isoOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function timeKey(s){s=String(s||'').toLowerCase();const m=s.match(/(\d{1,2})(?::(\d{2}))?/);if(!m)return 9999;let h=+m[1]%12;const mi=+(m[2]||0);if(/p\.?\s?m|tarde|noche/.test(s))h+=12;else if(/mediod/.test(s)&&+m[1]===12)h=12;return h*60+mi}
+const sortEv=(a,b)=>a.date.localeCompare(b.date)||timeKey(a.start)-timeKey(b.start);
+const daysTo=s=>Math.round((new Date(s+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const whenLbl=n=>n===0?'Hoy':n===1?'Mañana':n<0?(n===-1?'Ayer':`Hace ${-n} días`):`En ${n} días`;
+const stCls=s=>s==='Pagada'?'paid':s==='Pago parcial'?'partial':'pending';
+
+const empty=()=>({quotes:[],payments:[],clients:[],updated:null});
+const valid=d=>d&&Array.isArray(d.quotes)&&Array.isArray(d.payments)&&Array.isArray(d.clients);
+function load(){let loc=null;try{loc=JSON.parse(localStorage.getItem(KEY))}catch(e){}data=valid(loc)?loc:empty()}
+function persist(msg){
+ data.updated=new Date().toISOString();
+ let ok=true;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){ok=false}
+ render();toast(ok?(msg||'Guardado'):'No se pudo guardar. Haz un respaldo ahora.');
+}
+function setSync(){
+ const donde=PC?'esta computadora':'este teléfono';
+ $('sync').textContent='Guardado en '+donde;
+ $('foot').textContent=`Los datos se guardan en ${donde}. Haz una copia de seguridad cada cierto tiempo.`;
+ $('backupInfo').textContent=(data.updated?'Último cambio: '+new Date(data.updated).toLocaleString('es-DO',{dateStyle:'medium',timeStyle:'short',hour12:true})+'. ':'')+'Guarda el respaldo en WhatsApp o en tu correo, por si cambias de equipo.';
+}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3600)}
+function ask(title,text){return new Promise(res=>{$('cfTitle').textContent=title;$('cfText').textContent=text;openModal('confirmModal');
+ $('cfYes').onclick=()=>{closeModal('confirmModal');res(true)};$('cfNo').onclick=()=>{closeModal('confirmModal');res(false)}})}
+
+const total=q=>q.services.reduce((s,x)=>s+Number(x.price||0),0);
+const received=q=>data.payments.filter(p=>p.quoteId===q.id).reduce((s,p)=>s+Number(p.amount),0);
+const balance=q=>Math.max(0,total(q)-received(q));
+function status(q){const r=received(q),t=total(q);if(t<=0)return 'Sin precio';return r>=t?'Pagada':r>0?'Pago parcial':q.status||'Cotización pendiente'}
+function pill(s){return `<span class="pill ${stCls(s)}">${esc(s)}</span>`}
+
+function agendaItem(q){const [y,m,d]=q.date.split('-'),n=daysTo(q.date);return `<div class="ag"><div class="ag-date"><b>${+d}</b><span>${MES[+m-1].slice(0,3)}</span></div><div class="ag-body"><b>${esc(q.start||'—')} – ${esc(q.end||'—')}</b> <span class="pill ${n>=0&&n<=2?'pending':''}">${whenLbl(n)}</span><br>${esc(q.event||q.client)}<br><span class="muted small">${esc(q.client)}${q.place?' · '+esc(q.place):''}</span></div><button class="secondary x" data-act="view" data-id="${esc(q.id)}">Ver</button></div>`}
+function renderCal(){
+ const tdy=today(),up=data.quotes.filter(q=>q.date>=tdy).sort(sortEv);
+ $('upNext').innerHTML=up.length?up.slice(0,3).map(agendaItem).join(''):'<div class="empty">No hay actividades próximas.</div>';
+ $('calTitle').textContent=MES[calM]+' '+calY;
+ const s=new Date(calY,calM,1-new Date(calY,calM,1).getDay());let h=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(x=>`<div class="dow">${x}</div>`).join('');
+ for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i>0&&i%7===0&&d.getMonth()!==calM)break;const iso=isoOf(d),ev=data.quotes.filter(q=>q.date===iso).sort(sortEv);
+  h+=`<button class="day${d.getMonth()!==calM?' out':''}${iso===tdy?' today':''}${iso===calSel?' sel':''}" data-act="calday" data-id="${iso}" aria-label="${d.getDate()} de ${MES[d.getMonth()]}, ${ev.length} actividad(es)"><span class="dn">${d.getDate()}</span>${ev.map(q=>`<span class="ev ${stCls(status(q))}">${esc(q.event||q.client)}</span>`).join('')}</button>`}
+ $('cal').innerHTML=h;
+ if(calSel){const ev=data.quotes.filter(q=>q.date===calSel).sort(sortEv),t=new Date(calSel+'T00:00').toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('calDayTitle').textContent=t.charAt(0).toUpperCase()+t.slice(1);
+  $('calDayAct').innerHTML=`<button class="secondary x" data-act="newqd" data-id="${calSel}">＋ Cotización este día</button>`;
+  $('calDay').innerHTML=ev.length?ev.map(agendaItem).join(''):'<div class="empty">Sin actividades este día.</div>'}
+ else{$('calDayTitle').textContent='Próximas actividades';$('calDayAct').innerHTML='';$('calDay').innerHTML=up.length?up.map(agendaItem).join(''):'<div class="empty">No hay actividades próximas.</div>'}
+}
+
+function render(){
+ const sumQ=data.quotes.reduce((s,q)=>s+total(q),0),sumP=data.payments.reduce((s,p)=>s+Number(p.amount),0);
+ $('mQuoted').textContent=money(sumQ);$('mReceived').textContent=money(sumP);
+ $('mDue').textContent=money(data.quotes.reduce((s,q)=>s+balance(q),0));
+ $('mOpen').textContent=data.quotes.filter(q=>balance(q)>0).length;
+ const recent=[...data.quotes].slice(-5).reverse();
+ const noQ=`<div class="empty">Todavía no hay cotizaciones.<br><br><button class="secondary" data-act="restore">Traer mis datos (restaurar respaldo)</button></div>`;
+ $('recent').innerHTML=recent.length?quoteTable(recent):noQ;
+ $('quoteList').innerHTML=data.quotes.length?quoteTable([...data.quotes].reverse()):noQ;
+ $('paymentList').innerHTML=data.payments.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Trabajo</th><th>Tipo</th><th>Método</th><th class="num">Entrada</th><th>Nota</th><th></th></tr></thead><tbody>${[...data.payments].reverse().map(p=>{const q=data.quotes.find(q=>q.id===p.quoteId);return `<tr><td style="white-space:nowrap">${dateFmt(p.date)}</td><td>${esc(q?.number||'—')}<br><span class="muted">${esc(q?.client||'')}</span></td><td>${esc(p.type)}</td><td>${esc(p.method)}</td><td class="num amount">${money(p.amount)}</td><td>${esc(p.note||'—')}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has registrado entradas de dinero.</div>';
+ $('clientList').innerHTML=data.clients.length?`<div class="scroll"><table><thead><tr><th>Cliente</th><th class="num">Cotizaciones</th><th class="num">Total cotizado</th><th class="num">Saldo</th><th></th></tr></thead><tbody>${data.clients.map((c,i)=>{const qs=data.quotes.filter(q=>q.client===c);return `<tr><td>${esc(c)}</td><td class="num">${qs.length}</td><td class="num">${money(qs.reduce((s,q)=>s+total(q),0))}</td><td class="num">${money(qs.reduce((s,q)=>s+balance(q),0))}</td><td>${qs.length?'':`<button class="danger x" data-act="delc" data-id="${i}" aria-label="Eliminar cliente">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay clientes registrados.</div>';
+ $('clientOptions').innerHTML=data.clients.map(c=>`<option value="${esc(c)}">`).join('');
+ renderCal();
+ setSync();
+}
+function quoteTable(qs){return `<div class="scroll"><table><thead><tr><th>Cotización / cliente</th><th>Estado</th><th class="num">Total</th><th class="num">Recibido</th><th class="num">Saldo</th><th></th></tr></thead><tbody>${qs.map(q=>{const r=received(q),t=total(q);return `<tr><td><b>${esc(q.number)}</b><br>${esc(q.client)}<br><span class="muted small">${dateFmt(q.date)} · ${esc(q.event||'')}</span></td><td>${pill(status(q))}<div class="progress"><span style="width:${Math.min(100,t?r/t*100:0)}%"></span></div></td><td class="num">${money(t)}</td><td class="num">${money(r)}</td><td class="num">${money(balance(q))}</td><td><div class="actions"><button class="secondary" data-act="view" data-id="${esc(q.id)}">Ver</button><button class="secondary" data-act="pay" data-id="${esc(q.id)}">＋ Cobro</button></div></td></tr>`}).join('')}</tbody></table></div>`}
+
+function showTab(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));window.scrollTo(0,0)}
+function openModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
+// Botón Atrás del teléfono: cierra la ventana abierta; si no hay, vuelve a Inicio
+window.__maBack=()=>{const open=[...document.querySelectorAll('.modal.open')];if(open.length){closeModal(open[open.length-1].id);return true}
+ if($('dashboard').classList.contains('hidden')){showTab('dashboard');return true}return false};
+function nextNumber(){const n=data.quotes.map(q=>+((q.number.match(/(\d+)\s*$/)||[])[1]||0));return 'MA-C'+String(Math.max(0,...n)+1).padStart(3,'0')}
+
+function newQuote(){
+ editingId=null;$('quoteForm').reset();$('qErr').textContent='';
+ $('qNumber').value=nextNumber();$('qDate').value=today();
+ $('qServices').value='Alquiler de equipo de sonido profesional | ';
+ $('quoteTitle').textContent='Nueva cotización';openModal('quoteModal')
+}
+function editQuote(id){
+ const q=data.quotes.find(x=>x.id===id);if(!q)return;editingId=id;$('qErr').textContent='';
+ $('qNumber').value=q.number;$('qDate').value=q.date;$('qClient').value=q.client;$('qEvent').value=q.event||'';$('qPlace').value=q.place||'';
+ $('qStart').value=q.start||'';$('qEnd').value=q.end||'';$('qNotes').value=q.notes||'';
+ $('qServices').value=q.services.map(s=>`${s.name} | ${s.price}`).join('\n');
+ $('qEquipment').value=q.equipment.map(x=>`${x[0]} | ${x[1]}`).join('\n');
+ $('quoteTitle').textContent='Editar '+q.number;closeModal('detailModal');openModal('quoteModal')
+}
+$('quoteForm').onsubmit=e=>{
+ e.preventDefault();
+ const parse=(v,mode)=>v.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return mode==='s'?{name:(a[0]||'').trim(),price:Number((a[1]||'').replace(/[^\d.]/g,''))}:{qty:(a[0]||'').trim(),name:a.slice(1).join('|').trim()}}).filter(x=>x.name);
+ const services=parse($('qServices').value,'s');
+ if(!services.length||services.some(s=>!Number.isFinite(s.price)||s.price<=0)){$('qErr').textContent='Cada servicio necesita un precio mayor que 0. Ej.: Servicio de DJ | 4000';return}
+ const num=$('qNumber').value.trim();
+ if(data.quotes.some(q=>q.number===num&&q.id!==editingId)){$('qErr').textContent='Ya existe una cotización con el número '+num+'.';return}
+ const q={id:editingId||'q'+Date.now(),number:num,date:$('qDate').value,client:$('qClient').value.trim(),event:$('qEvent').value.trim(),place:$('qPlace').value.trim(),start:$('qStart').value.trim(),end:$('qEnd').value.trim(),services,equipment:parse($('qEquipment').value,'e').map(x=>[x.qty,x.name]),notes:$('qNotes').value.trim(),status:'Cotización pendiente'};
+ if(!data.clients.includes(q.client))data.clients.push(q.client);
+ const i=data.quotes.findIndex(x=>x.id===editingId);if(i>=0)data.quotes[i]=q;else data.quotes.push(q);
+ closeModal('quoteModal');showTab('quotes');persist(editingId?'Cotización actualizada':'Cotización guardada');editingId=null
+};
+async function deleteQuote(id){
+ const q=data.quotes.find(x=>x.id===id);if(!q)return;const n=data.payments.filter(p=>p.quoteId===id).length;
+ if(!await ask('Eliminar '+q.number,`Se borrará la cotización de ${q.client}${n?` y sus ${n} entrada(s) de dinero`:''}. No se puede deshacer.`))return;
+ data.quotes=data.quotes.filter(x=>x.id!==id);data.payments=data.payments.filter(p=>p.quoteId!==id);closeModal('detailModal');persist('Cotización eliminada')
+}
+function openPayment(id){
+ if(!data.quotes.length){toast('Primero crea una cotización.');return}
+ $('paymentForm').reset();$('pWarn').textContent='';
+ $('pQuote').innerHTML=data.quotes.map(q=>`<option value="${esc(q.id)}">${esc(q.number)} — ${esc(q.client)} (saldo ${money(balance(q))})</option>`).join('');
+ const firstOpen=data.quotes.find(q=>balance(q)>0);$('pQuote').value=id||(firstOpen?firstOpen.id:data.quotes[0].id);
+ $('pDate').value=today();closeModal('detailModal');openModal('paymentModal')
+}
+let overOk=false;
+$('pAmount').oninput=$('pQuote').onchange=()=>{overOk=false;$('pWarn').textContent=''};
+$('paymentForm').onsubmit=e=>{
+ e.preventDefault();const q=data.quotes.find(q=>q.id===$('pQuote').value),amt=Number($('pAmount').value);
+ if(!q||!(amt>0)){$('pWarn').textContent='Verifica la cotización y el monto.';return}
+ if(amt>balance(q)+0.001&&!overOk){overOk=true;$('pWarn').textContent=`El monto supera el saldo pendiente (${money(balance(q))}). Toca "Guardar entrada" otra vez para registrarlo igual.`;return}
+ overOk=false;data.payments.push({id:'p'+Date.now(),quoteId:q.id,date:$('pDate').value,amount:amt,type:$('pType').value,method:$('pMethod').value,note:$('pNote').value.trim()});
+ closeModal('paymentModal');showTab('payments');persist('Entrada de '+money(amt)+' guardada')
+};
+async function deletePayment(id){
+ const p=data.payments.find(x=>x.id===id);if(!p)return;
+ if(!await ask('Eliminar entrada',`¿Borrar la entrada de ${money(p.amount)} del ${dateFmt(p.date)}?`))return;
+ data.payments=data.payments.filter(x=>x.id!==id);closeModal('detailModal');persist('Entrada eliminada')
+}
+$('clientForm').onsubmit=e=>{e.preventDefault();const n=$('cName').value.trim();if(n&&!data.clients.includes(n))data.clients.push(n);closeModal('clientModal');persist('Cliente guardado')};
+
+function showDetail(id){
+ const q=data.quotes.find(x=>x.id===id);if(!q)return;const ps=data.payments.filter(p=>p.quoteId===id);
+ $('detailContent').innerHTML=`<div class="row between"><h2>${esc(q.number)} ${pill(status(q))}</h2><button class="secondary" data-close="detailModal">Cerrar</button></div>
+ <p><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Fecha:</b> ${dateFmt(q.date)}<br><b>Horario:</b> ${esc(q.start||'—')} – ${esc(q.end||'—')}</p>
+ <h3>Servicios cotizados</h3><table><tbody>${q.services.map(s=>`<tr><td>${esc(s.name)}</td><td class="num">${money(s.price)}</td></tr>`).join('')}</tbody></table>
+ <h3>Equipamiento</h3>${q.equipment.length?`<table><tbody>${q.equipment.map(x=>`<tr><td class="num" style="width:50px">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Sin equipamiento detallado.</p>'}
+ <p><b>Total cotizado:</b> ${money(total(q))}<br><b>Dinero recibido:</b> ${money(received(q))}<br><b>Saldo pendiente:</b> ${money(balance(q))}</p>
+ <h3>Entradas registradas</h3>${ps.length?`<table><tbody>${ps.map(p=>`<tr><td>${dateFmt(p.date)} · ${esc(p.type)} · ${esc(p.method)}${p.note?`<br><span class="muted small">${esc(p.note)}</span>`:''}</td><td class="num">${money(p.amount)}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Todavía no hay pagos registrados.</p>'}
+ <p class="muted small">${esc(q.notes)}</p>
+ <div class="actions"><button data-act="sheet" data-id="${esc(q.id)}">Ver para imprimir / enviar</button><button class="green" data-act="pay" data-id="${esc(q.id)}">Registrar entrada</button><button class="secondary" data-act="edit" data-id="${esc(q.id)}">Editar</button><button class="danger" data-act="delq" data-id="${esc(q.id)}">Eliminar</button></div>`;
+ openModal('detailModal')
+}
+function quoteText(q){
+ return `MALDONADO AUDIOVISUAL\nCOTIZACIÓN ${q.number}\n\nFecha: ${dateFmt(q.date)}\nCliente: ${q.client}\nEvento: ${q.event}\nLugar: ${q.place}\nHorario: ${q.start} a ${q.end}\n\nSERVICIOS\n${q.services.map(s=>`• ${s.name}: ${money(s.price)}`).join('\n')}\n${q.equipment.length?`\nEQUIPAMIENTO\n${q.equipment.map(x=>`• ${x[0]} ${x[1]}`).join('\n')}\n`:''}\nTOTAL: ${money(total(q))}\n${q.notes?`\n${q.notes}\n`:''}\nCotización comercial · No es comprobante fiscal`;
+}
+function showSheet(id){
+ const q=data.quotes.find(x=>x.id===id);if(!q)return;closeModal('detailModal');
+ const txtBtn=NF&&!PC?'Enviar texto (WhatsApp)':'Copiar texto (WhatsApp)';
+ $('sheetContent').innerHTML=`<div class="actions no-print" style="justify-content:flex-end;margin-bottom:10px"><button data-act="pdf" data-id="${esc(q.id)}">${PC?'Guardar PDF':'PDF / Enviar'}</button><button class="secondary" data-act="print" data-id="${esc(q.id)}">Imprimir</button><button class="green" data-act="copyq" data-id="${esc(q.id)}">${txtBtn}</button><button class="secondary" data-close="sheetModal">Cerrar</button></div>
+ <h1>MALDONADO AUDIOVISUAL</h1><p style="text-align:center;margin:-6px 0 14px;letter-spacing:1px"><b>COTIZACIÓN</b></p>
+ <p><b>Número:</b> ${esc(q.number)} &nbsp; <b>Fecha:</b> ${dateFmt(q.date)}<br><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Horario:</b> ${esc(q.start)} a ${esc(q.end)}</p>
+ <h3>Servicios</h3><table><thead><tr><th>Servicio</th><th class="num">Precio</th></tr></thead><tbody>${q.services.map(s=>`<tr><td>${esc(s.name)}</td><td class="num">${money(s.price)}</td></tr>`).join('')}</tbody></table>
+ ${q.equipment.length?`<h3>Equipamiento</h3><table><thead><tr><th class="num">Cant.</th><th>Descripción</th></tr></thead><tbody>${q.equipment.map(x=>`<tr><td class="num" style="width:60px">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table>`:''}
+ <div class="tot">TOTAL: ${money(total(q))}</div>${q.notes?`<div class="notice" style="background:#f1f4f8;border-color:#dce4ed;color:#172335">${esc(q.notes)}</div>`:''}
+ <p class="muted small" style="text-align:center">Cotización comercial · No es comprobante fiscal</p>`;
+ openModal('sheetModal')
+}
+let jspdfP=null;
+function loadJsPDF(){if(window.jspdf)return Promise.resolve();if(!jspdfP)jspdfP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='jspdf.umd.min.js';s.onload=res;s.onerror=()=>{jspdfP=null;rej()};document.head.appendChild(s)});return jspdfP}
+function makePDF(q){
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),W=612,H=792,M=50;let y=0;
+ const need=h=>{if(y+h>H-60){doc.addPage();y=M}};
+ doc.setFillColor(20,36,58);doc.rect(0,0,W,86,'F');
+ doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('MALDONADO AUDIOVISUAL',W/2,42,{align:'center'});
+ doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('COTIZACIÓN '+q.number,W/2,64,{align:'center'});
+ doc.setTextColor(23,35,53);y=118;doc.setFontSize(11);
+ [['Fecha',dateFmt(q.date)],['Cliente',q.client],['Evento',q.event],['Lugar',q.place],['Horario',`${q.start||'—'} a ${q.end||'—'}`]].forEach(([k,v])=>{
+  doc.setFont('helvetica','bold');doc.text(k+':',M,y);doc.setFont('helvetica','normal');const l=doc.splitTextToSize(String(v||'—'),W-M*2-70);doc.text(l,M+70,y);y+=l.length*14+4});
+ const table=(title,head,rows,right)=>{
+  y+=12;need(50);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(title,M,y);y+=10;doc.setFontSize(10);
+  doc.setFillColor(241,245,249);doc.rect(M,y,W-M*2,22,'F');doc.text(head[0],M+8,y+15);doc.text(head[1],right?W-M-8:M+60,y+15,right?{align:'right'}:{});y+=22;
+  doc.setFont('helvetica','normal');rows.forEach(([a,b])=>{
+   const l=doc.splitTextToSize(String(right?a:b),right?W-M*2-140:W-M*2-70),h=l.length*13+12;need(h);
+   if(right){doc.text(l,M+8,y+16);doc.text(String(b),W-M-8,y+16,{align:'right'})}else{doc.text(String(a),M+8,y+16);doc.text(l,M+60,y+16)}
+   y+=h;doc.setDrawColor(220,228,237);doc.line(M,y,W-M,y)})};
+ table('Servicios',['Servicio','Precio'],q.services.map(s=>[s.name,money(s.price)]),true);
+ if(q.equipment.length)table('Equipamiento',['Cant.','Descripción'],q.equipment.map(x=>[x[0],x[1]]),false);
+ y+=30;need(30);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('TOTAL: '+money(total(q)),W-M,y,{align:'right'});
+ if(q.notes){doc.setFont('helvetica','normal');doc.setFontSize(10);const l=doc.splitTextToSize(q.notes,W-M*2-24),h=l.length*13+20;y+=20;need(h);doc.setFillColor(241,244,248);doc.rect(M,y,W-M*2,h,'F');doc.text(l,M+12,y+17);y+=h}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9);doc.setTextColor(101,114,134);doc.setFont('helvetica','normal');doc.text('Cotización comercial · No es comprobante fiscal',W/2,H-30,{align:'center'})}
+ return doc.output('datauristring').split(',')[1];
+}
+const b64utf8=s=>btoa(unescape(encodeURIComponent(s)));
+// Guarda un archivo con el puente nativo; si no hay puente (navegador), lo descarga
+function saveOut(name,b64,mime){
+ if(NF)return NF.saveFile(name,b64,mime);
+ const a=document.createElement('a');a.href=`data:${mime};base64,${b64}`;a.download=name;document.body.appendChild(a);a.click();a.remove();return 'descarga';
+}
+async function downloadPDF(id,btn){
+ const q=data.quotes.find(x=>x.id===id);if(!q)return;
+ btn.disabled=true;const old=btn.textContent;btn.textContent='Preparando…';
+ try{await loadJsPDF();const name=fileSafe(`Cotizacion ${q.number} - ${q.client}`)+'.pdf';
+  const where=saveOut(name,makePDF(q),'application/pdf');
+  if(!where)toast('No se pudo guardar el PDF.');
+  else if(NF){toast(PC?'PDF guardado en Documentos › Maldonado Audiovisual':'PDF guardado en Descargas › Maldonado Audiovisual');NF.shareFile(where,'application/pdf')}
+  else toast('PDF listo: '+q.number)}
+ catch(e){toast('No se pudo crear el PDF.')}
+ finally{btn.disabled=false;btn.textContent=old}
+}
+async function copy(text,ok){
+ if(NF){NF.copy(text);toast(ok);return}
+ try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){toast('No se pudo copiar en este equipo.')}
+}
+function backup(){
+ const d=new Date(),stamp=isoOf(d)+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
+ const where=saveOut(`Respaldo Maldonado Audiovisual ${stamp}.json`,b64utf8(JSON.stringify(data)),'application/json');
+ if(!where){copy(JSON.stringify(data),'Respaldo copiado. Pégalo en WhatsApp o en notas.');return}
+ if(NF){toast(PC?'Respaldo guardado en Documentos › Maldonado Audiovisual':'Respaldo guardado en Descargas. Envíalo a tu WhatsApp o correo.');if(!PC)NF.shareFile(where,'application/json')}
+}
+function readRestore(){
+ let d;try{d=JSON.parse($('rText').value)}catch(e){$('rErr').textContent='El texto no es un respaldo válido.';return}
+ if(!valid(d)){$('rErr').textContent='El respaldo no tiene cotizaciones, entradas y clientes.';return}
+ ask('Reemplazar datos',`Se cargarán ${d.quotes.length} cotización(es) y ${d.payments.length} entrada(s). Los datos actuales se perderán.`).then(y=>{if(!y)return;data=d;closeModal('restoreModal');showTab('dashboard');persist('Respaldo restaurado')})
+}
+$('rFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('rText').value=r.result;$('rErr').textContent=''};r.readAsText(f)};
+$('rGo').onclick=readRestore;
+
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-close]');if(c){closeModal(c.dataset.close);return}
+ const t=e.target.closest('[data-tab]');if(t){showTab(t.dataset.tab);return}
+ const b=e.target.closest('[data-act]');if(!b)return;const id=b.dataset.id;
+ switch(b.dataset.act){
+  case 'newq':newQuote();break;case 'pay':openPayment(id);break;case 'view':showDetail(id);break;
+  case 'edit':editQuote(id);break;case 'delq':deleteQuote(id);break;case 'delp':deletePayment(id);break;
+  case 'sheet':showSheet(id);break;case 'pdf':downloadPDF(id,b);break;
+  case 'copyq':{const txt=quoteText(data.quotes.find(x=>x.id===id));if(NF&&!PC)NF.shareText(txt);else copy(txt,'Cotización copiada. Pégala en WhatsApp.');break}
+  case 'print':{const q=data.quotes.find(x=>x.id===id);try{NF?NF.print(fileSafe('Cotizacion '+(q?q.number:''))):window.print()}catch(err){toast('No se pudo abrir la impresión.')}break}
+  case 'newc':$('clientForm').reset();openModal('clientModal');break;
+  case 'delc':{const n=data.clients[+id];ask('Eliminar cliente','¿Borrar a '+n+' de la lista?').then(y=>{if(y){data.clients.splice(+id,1);persist('Cliente eliminado')}});break}
+  case 'backup':backup();break;
+  case 'restore':$('rText').value='';$('rErr').textContent='';$('rFile').value='';openModal('restoreModal');break;
+  case 'calprev':if(--calM<0){calM=11;calY--}calSel=null;renderCal();break;
+  case 'calnext':if(++calM>11){calM=0;calY++}calSel=null;renderCal();break;
+  case 'caltoday':{const t=today().split('-');calY=+t[0];calM=+t[1]-1;calSel=today();renderCal();break}
+  case 'calday':{calSel=calSel===id?null:id;const p=id.split('-');calY=+p[0];calM=+p[1]-1;renderCal();if(calSel)$('calList').scrollIntoView({behavior:'smooth',block:'start'});break}
+  case 'newqd':newQuote();$('qDate').value=id;break;
+ }
+});
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='confirmModal')closeModal(m.id)}));
+// La fecha de "hoy" cambia si la app queda abierta de un día para otro
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+
+load();render();
+}
+</script>
+</body>
+</html>

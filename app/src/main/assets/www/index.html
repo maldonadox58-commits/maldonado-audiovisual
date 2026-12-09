@@ -71,7 +71,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
 </head>
 <body>
 <div id="app">
-<header><div class="wrap brand"><img class="logo" id="logoImg" alt="Logo"><div><h1>MALDONADO AUDIOVISUAL</h1><p>SISTEMA DE FACTURACIÓN · COTIZACIÓN Y FACTURA</p></div><span class="sync" id="sync"></span></div></header>
+<header><div class="wrap brand"><div><img id="logoWide" alt="Maldonado Audiovisual" style="height:62px;max-width:100%;display:block"><p style="margin-top:8px">SISTEMA DE FACTURACIÓN · COTIZACIÓN Y FACTURA</p></div><span class="sync" id="sync"></span></div></header>
 <main>
  <div class="nav">
   <button class="active" data-tab="dashboard">Inicio</button>
@@ -133,7 +133,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
     <div class="mt"><label for="bTerms">Condiciones</label><textarea id="bTerms" rows="3"></textarea></div>
     <div class="form-actions"><button type="submit">Guardar datos</button></div>
    </form></div>
-  <div class="panel"><h2>Logo</h2><div class="row" style="flex-wrap:nowrap"><img id="logoBig" alt="Logo" style="width:96px;height:96px;border-radius:20px;flex:none"><p class="muted small" style="margin:0">Este logo sale en la app, en los PDF y en los recibos.</p></div></div>
+  <div class="panel"><h2>Logo</h2><div class="row" style="flex-wrap:nowrap"><img id="logoBig" alt="Logo" style="width:80px;height:80px;border-radius:18px;flex:none"><img id="logoWideBig" alt="Logo horizontal" style="height:64px;max-width:100%;min-width:0"></div><p class="muted small">El horizontal sale arriba en la app y en los PDF. El cuadrado es el ícono del teléfono. El lema se cambia arriba, en "Lema".</p></div>
  </section>
  <section id="inventory" class="hidden">
   <div class="panel"><div class="row between"><h2>Almacén</h2><button data-act="newi">＋ Ingresar producto</button></div>
@@ -319,7 +319,7 @@ function renderCal(){
  else{$('calDayTitle').textContent='Próximas actividades';$('calDayAct').innerHTML='';$('calDay').innerHTML=up.length?up.map(agendaItem).join(''):'<div class="empty">No hay actividades próximas.</div>'}
 }
 
-function render(){['inventory','expenses'].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});
+function render(){['inventory','expenses'].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});if(data.biz&&data.biz.tag==='Sonido profesional')data.biz.tag=DEF_BIZ.tag;$('logoWide').src=wideLogo(false).src;$('logoWideBig').src=wideLogo(true).src;
  const sumQ=data.quotes.reduce((s,q)=>s+total(q),0),sumP=data.payments.reduce((s,p)=>s+Number(p.amount),0);
  $('mQuoted').textContent=money(sumQ);$('mReceived').textContent=money(sumP);
  $('mDue').textContent=money(data.quotes.reduce((s,q)=>s+balance(q),0));
@@ -480,7 +480,7 @@ function stText(){const q=stQuote();if(!q||!(q.stage||[]).length){toast('La list
  if(typeof NF!=='undefined'&&NF&&!NF.desktop)NF.shareText(t);else copy(t,'Lista copiada. Pégala en WhatsApp.')}
 /* ===== Negocio, logo, recibos, gastos, carga ===== */
 const NFx=()=>typeof NF!=='undefined'?NF:null;
-const DEF_BIZ={name:'Maldonado Audiovisual',tag:'Sonido profesional',phone:'',rnc:'',banks:'',terms:''};
+const DEF_BIZ={name:'Maldonado Audiovisual',tag:'Entendiendo la física del audio',phone:'',rnc:'',banks:'',terms:''};
 const biz=()=>Object.assign({},DEF_BIZ,data.biz||{});
 function drawLogo(s){const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d'),k=s/100,F='system-ui,-apple-system,Roboto,Arial,sans-serif';
  const g=x.createLinearGradient(0,0,s,s);g.addColorStop(0,'#14243a');g.addColorStop(1,'#2a6592');x.fillStyle=g;
@@ -489,18 +489,28 @@ function drawLogo(s){const c=document.createElement('canvas');c.width=c.height=s
  x.strokeStyle='#8fc3ee';x.lineCap='round';[5,10,15].forEach((rr,i)=>{x.lineWidth=3.4*k;x.globalAlpha=1-i*.25;x.beginPath();x.arc(76*k,46*k,rr*k,-0.85,0.85);x.stroke()});x.globalAlpha=1;
  x.fillStyle='#21a36f';x.fillRect(12*k,69*k,76*k,4*k);
  x.fillStyle='#d7e5f2';x.font=`700 ${9*k}px ${F}`;x.textAlign='center';x.fillText('AUDIOVISUAL',50*k,86*k);
- return c.toDataURL('image/png')}
-const LOGO=drawLogo(256);$('logoImg').src=LOGO;$('logoBig').src=LOGO;
+ return c}
+const logoCanvas=drawLogo(256),LOGO=logoCanvas.toDataURL('image/png');$('logoBig').src=LOGO;
+const _wl={};
+function wideLogo(onLight){const B=biz(),key=B.name+'|'+B.tag+'|'+onLight;if(_wl[key])return _wl[key];
+ const H=200,F='system-ui,-apple-system,Roboto,Arial,sans-serif',w=B.name.trim().split(/\s+/),big=(w.length>1?w.slice(0,-1).join(' '):w[0]||'').toUpperCase(),small=(w.length>1?w[w.length-1]:'').toUpperCase();
+ const fb=`800 84px ${F}`,fs=`700 40px ${F}`,ft=`italic 500 28px ${F}`,sp=(g,v)=>{try{g.letterSpacing=v}catch(e){}};
+ const m=document.createElement('canvas').getContext('2d');m.font=fb;sp(m,'3px');const wb=m.measureText(big).width;m.font=fs;sp(m,'11px');const ws=m.measureText(small).width;m.font=ft;sp(m,'0px');const wt=m.measureText(B.tag||'').width;
+ const W=Math.ceil(236+Math.max(wb,ws,wt)+16),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.drawImage(logoCanvas,0,0,H,H);x.textBaseline='alphabetic';x.textAlign='left';
+ x.fillStyle=onLight?'#14243a':'#ffffff';x.font=fb;sp(x,'3px');x.fillText(big,234,B.tag?90:104);
+ x.fillStyle=onLight?'#285a83':'#8fc3ee';x.font=fs;sp(x,'11px');x.fillText(small,237,B.tag?138:156);
+ if(B.tag){x.fillStyle=onLight?'#16734d':'#7fd6ac';x.font=ft;sp(x,'0px');x.fillText(B.tag,237,183)}
+ return _wl[key]={src:c.toDataURL('image/png'),w:W,h:H}}
 function fillBiz(){const b=biz();$('bName').value=b.name;$('bTag').value=b.tag;$('bPhone').value=b.phone;$('bRnc').value=b.rnc;$('bBanks').value=b.banks;$('bTerms').value=b.terms}
 $('bizForm').onsubmit=e=>{e.preventDefault();data.biz={name:$('bName').value.trim()||DEF_BIZ.name,tag:$('bTag').value.trim(),phone:$('bPhone').value.trim(),rnc:$('bRnc').value.trim(),banks:$('bBanks').value.trim(),terms:$('bTerms').value.trim()};persist('Datos del negocio guardados')};
 const bizContact=()=>{const B=biz();return [B.phone&&'Tel./WhatsApp '+B.phone,B.rnc&&'RNC '+B.rnc].filter(Boolean).join(' · ')};
-function sheetHead(t){const B=biz(),c=bizContact();return `<div style="text-align:center"><img src="${LOGO}" alt="" style="width:64px;height:64px;border-radius:14px"><h1 style="margin:6px 0 0">${esc(B.name.toUpperCase())}</h1>${B.tag?`<div class="muted small">${esc(B.tag)}</div>`:''}${c?`<div class="small">${esc(c)}</div>`:''}<p style="margin:10px 0 14px;letter-spacing:1px"><b>${t}</b></p></div>`}
+function sheetHead(t){const c=bizContact();return `<div style="text-align:center"><img src="${wideLogo(true).src}" alt="${esc(biz().name)}" style="height:76px;max-width:100%">${c?`<div class="small" style="margin-top:6px">${esc(c)}</div>`:''}<p style="margin:12px 0 14px;letter-spacing:1px"><b>${t}</b></p></div>`}
 const bizFoot=()=>{const B=biz();return (B.terms?`<h3>Condiciones</h3><p class="small" style="white-space:pre-line;margin:0">${esc(B.terms)}</p>`:'')+(B.banks?`<h3>Cuentas para transferencia</h3><p class="small" style="white-space:pre-line;margin:0 0 12px">${esc(B.banks)}</p>`:'')};
 const bizText=()=>{const B=biz();return `${B.terms?'\nCONDICIONES: '+B.terms+'\n':''}${B.banks?'\nCUENTAS PARA TRANSFERENCIA:\n'+B.banks+'\n':''}${B.phone?'\nTel./WhatsApp: '+B.phone+'\n':''}`};
-function pdfHead(doc,sub){const W=612,B=biz(),c=bizContact().replace(/ · /g,'   ·   ');doc.setFillColor(20,36,58);doc.rect(0,0,W,96,'F');try{doc.addImage(LOGO,'PNG',38,14,68,68)}catch(e){}
- doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(B.name.toUpperCase(),W/2+34,38,{align:'center'});
- doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(sub,W/2+34,58,{align:'center'});
- if(c){doc.setFontSize(9);doc.setTextColor(215,229,242);doc.text(c,W/2+34,78,{align:'center'})}doc.setTextColor(23,35,53)}
+function pdfHead(doc,sub){const W=612,B=biz(),L=wideLogo(false),h=62,w=Math.min(300,h*L.w/L.h);doc.setFillColor(20,36,58);doc.rect(0,0,W,96,'F');try{doc.addImage(L.src,'PNG',34,17,w,w*L.h/L.w)}catch(e){}
+ doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(sub,W-34,40,{align:'right'});
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(215,229,242);[B.phone&&'Tel./WhatsApp '+B.phone,B.rnc&&'RNC '+B.rnc].filter(Boolean).forEach((l,i)=>doc.text(l,W-34,58+i*13,{align:'right'}));doc.setTextColor(23,35,53)}
 const waNum=name=>{let d=String((data.phones||{})[name]||'').replace(/\D/g,'');if(d.length===10)d='1'+d;return d.length>=11?d:''};
 function openUrl(u){const N=NFx();if(N&&N.openUrl){N.openUrl(u);return}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function sendText(t,client){const n=waNum(client),N=NFx();if(n)openUrl('https://wa.me/'+n+'?text='+encodeURIComponent(t));else if(N&&!N.desktop)N.shareText(t);else copy(t,'Copiado. Pégalo en WhatsApp.')}

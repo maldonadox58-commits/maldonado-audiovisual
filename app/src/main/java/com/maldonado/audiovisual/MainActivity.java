@@ -134,6 +134,29 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Abre WhatsApp directo con el archivo adjunto (WhatsApp normal o Business). */
+        @JavascriptInterface
+        public void shareWhatsApp(String uri, String mime, String texto) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType(mime);
+                i.putExtra(Intent.EXTRA_STREAM, Uri.parse(uri));
+                if (texto != null && !texto.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, texto);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                    try {
+                        i.setPackage(pkg);
+                        startActivity(i);
+                        return;
+                    } catch (Exception ignored) { }
+                }
+                try {
+                    i.setPackage(null);
+                    startActivity(Intent.createChooser(i, "Enviar"));
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public void shareText(String texto) {
             runOnUiThread(() -> {

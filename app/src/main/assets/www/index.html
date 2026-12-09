@@ -353,8 +353,8 @@ function quoteText(q){
 }
 function showSheet(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;closeModal('detailModal');
- const txtBtn=NF&&!PC?'Enviar texto (WhatsApp)':'Copiar texto (WhatsApp)';
- $('sheetContent').innerHTML=`<div class="actions no-print" style="justify-content:flex-end;margin-bottom:10px"><button data-act="pdf" data-id="${esc(q.id)}">${PC?'Guardar PDF':'PDF / Enviar'}</button><button class="secondary" data-act="print" data-id="${esc(q.id)}">Imprimir</button><button class="green" data-act="copyq" data-id="${esc(q.id)}">${txtBtn}</button><button class="secondary" data-close="sheetModal">Cerrar</button></div>
+ const txtBtn=NF&&!PC?'Enviar texto':'Copiar texto (WhatsApp)';
+ $('sheetContent').innerHTML=`<div class="actions no-print" style="justify-content:flex-end;margin-bottom:10px"><button data-act="pdf" data-id="${esc(q.id)}">${PC?'Guardar PDF':'PDF / Otras apps'}</button><button class="secondary" data-act="print" data-id="${esc(q.id)}">Imprimir</button>${NF?`<button class="green" data-act="wa" data-id="${esc(q.id)}">${PC?'PDF para WhatsApp':'Enviar PDF por WhatsApp'}</button>`:''}<button class="${NF?'secondary':'green'}" data-act="copyq" data-id="${esc(q.id)}">${txtBtn}</button><button class="secondary" data-close="sheetModal">Cerrar</button></div>
  <h1>MALDONADO AUDIOVISUAL</h1><p style="text-align:center;margin:-6px 0 14px;letter-spacing:1px"><b>${docName(q).toUpperCase()}</b></p>
  <p><b>Número:</b> ${esc(q.number)}${isInv(q)?` &nbsp; <b>Fecha de factura:</b> ${dateFmt(invDate(q))}`:''}<br><b>Fecha del evento:</b> ${dateFmt(q.date)}<br><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Horario:</b> ${esc(q.start)} a ${esc(q.end)}</p>
  <h3>Servicios</h3><table><thead><tr><th>Servicio</th>${svcSum(q)>0?'<th class="num">Precio</th>':''}</tr></thead><tbody>${svcRows(q)}</tbody></table>
@@ -398,13 +398,13 @@ function saveOut(name,b64,mime){
  if(NF)return NF.saveFile(name,b64,mime);
  const a=document.createElement('a');a.href=`data:${mime};base64,${b64}`;a.download=name;document.body.appendChild(a);a.click();a.remove();return 'descarga';
 }
-async function downloadPDF(id,btn){
+async function downloadPDF(id,btn,wa){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;
  btn.disabled=true;const old=btn.textContent;btn.textContent='Preparando…';
  try{await loadJsPDF();const name=fileSafe(`${isInv(q)?'Factura':'Cotizacion'} ${q.number} - ${q.client}`)+'.pdf';
   const where=saveOut(name,makePDF(q),'application/pdf');
   if(!where)toast('No se pudo guardar el PDF.');
-  else if(NF){toast(PC?'PDF guardado en Documentos › Maldonado Audiovisual':'PDF guardado en Descargas › Maldonado Audiovisual');NF.shareFile(where,'application/pdf')}
+  else if(NF){if(wa&&NF.shareWhatsApp){toast(PC?'Arrastra el PDF a WhatsApp':'Abriendo WhatsApp…');NF.shareWhatsApp(where,'application/pdf',`${docName(q)} ${q.number} · Maldonado Audiovisual`)}else{toast(PC?'PDF guardado en Documentos › Maldonado Audiovisual':'PDF guardado en Descargas › Maldonado Audiovisual');NF.shareFile(where,'application/pdf')}}
   else toast('PDF listo: '+q.number)}
  catch(e){toast('No se pudo crear el PDF.')}
  finally{btn.disabled=false;btn.textContent=old}
@@ -435,7 +435,7 @@ document.addEventListener('click',e=>{
   case 'newq':newQuote();break;case 'pay':openPayment(id);break;case 'view':showDetail(id);break;
   case 'edit':editQuote(id);break;case 'delq':deleteQuote(id);break;case 'delp':deletePayment(id);break;
   case 'sheet':showSheet(id);break;
-  case 'inv':{const q=data.quotes.find(x=>x.id===id);if(q){q.invoiceDate=today();persist('Ahora es la Factura '+q.number);showDetail(id)}break}case 'pdf':downloadPDF(id,b);break;
+  case 'inv':{const q=data.quotes.find(x=>x.id===id);if(q){q.invoiceDate=today();persist('Ahora es la Factura '+q.number);showDetail(id)}break}case 'pdf':downloadPDF(id,b);break;case 'wa':downloadPDF(id,b,true);break;
   case 'copyq':{const txt=quoteText(data.quotes.find(x=>x.id===id));if(NF&&!PC)NF.shareText(txt);else copy(txt,'Cotización copiada. Pégala en WhatsApp.');break}
   case 'print':{const q=data.quotes.find(x=>x.id===id);try{NF?NF.print(fileSafe('Cotizacion '+(q?q.number:''))):window.print()}catch(err){toast('No se pudo abrir la impresión.')}break}
   case 'newc':$('clientForm').reset();openModal('clientModal');break;

@@ -60,6 +60,7 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td
 .eqr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:8px}.eq-av{grid-column:1/-1;margin-top:-3px}.eq-av.bad{color:var(--red);font-weight:700}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:9px 14px;margin:0;font-size:15px;color:var(--text);background:#fff}.chips input{width:auto;margin:0}.chips label:has(input:checked){background:#eaf2fb;border-color:var(--blue);font-weight:700}
 .stc{display:flex;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.stc:last-child{border-bottom:0}.stc .who{flex:1;font-size:14px}.stc.back .who{opacity:.6}
+img.logo{padding:0;border:0;object-fit:cover;background:#14243a}
 .money-box{background:#f5f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
 .calc{margin-top:10px;font-size:14px;color:var(--muted)}.calc b{display:block;font-size:18px;color:var(--green);margin-top:2px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
@@ -70,7 +71,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
 </head>
 <body>
 <div id="app">
-<header><div class="wrap brand"><div class="logo">♫</div><div><h1>MALDONADO AUDIOVISUAL</h1><p>SISTEMA DE FACTURACIÓN · COTIZACIÓN Y FACTURA</p></div><span class="sync" id="sync"></span></div></header>
+<header><div class="wrap brand"><img class="logo" id="logoImg" alt="Logo"><div><h1>MALDONADO AUDIOVISUAL</h1><p>SISTEMA DE FACTURACIÓN · COTIZACIÓN Y FACTURA</p></div><span class="sync" id="sync"></span></div></header>
 <main>
  <div class="nav">
   <button class="active" data-tab="dashboard">Inicio</button>
@@ -80,6 +81,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
   <button data-tab="payments">Movimientos de dinero</button>
   <button data-tab="clients">Clientes</button>
   <button data-tab="inventory">Almacén</button>
+  <button data-tab="settings">Ajustes</button>
  </div>
  <section id="dashboard">
   <div class="cards">
@@ -88,6 +90,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
    <div class="card metric"><small>Saldo por cobrar</small><strong id="mDue">RD$0</strong></div>
    <div class="card metric"><small>Cotizaciones abiertas</small><strong id="mOpen">0</strong></div>
   </div>
+  <div class="panel"><h2>Este mes</h2><div id="monthBox"></div></div>
   <div class="panel"><div class="row between"><h2>Próximas actividades</h2><button class="secondary" data-tab="calendar">Ver calendario</button></div><div id="upNext"></div></div>
   <div class="panel">
    <div class="row between"><h2>Resumen de cobros</h2><button class="green" data-act="pay">＋ Registrar entrada</button></div>
@@ -108,15 +111,29 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
    <div id="stList" class="mt"></div>
    <div class="actions mt"><button class="secondary" data-act="stcopy">Copiar del show anterior</button><button class="secondary" data-act="sttext">Enviar lista</button></div>
   </div>
+  <div class="panel"><div class="row between"><h2>Carga del camión</h2><button class="secondary x" data-act="ldall">Todo salió</button></div><div id="ldSum" class="small"></div><div id="ldList" class="mt"></div>
+   <div class="mt"><label for="ldNote">Daños o faltantes</label><textarea id="ldNote" rows="2" placeholder="Ej. Cable XLR #4 dañado"></textarea></div></div>
  </section>
  <section id="quotes" class="hidden">
   <div class="panel"><div class="row between"><h2>Cotizaciones y facturas</h2><button data-act="newq">＋ Crear cotización</button></div><div id="quoteList"></div></div>
  </section>
  <section id="payments" class="hidden">
+  <div class="panel"><div class="row between"><h2>Gastos</h2><button class="danger" data-act="expnew">＋ Registrar gasto</button></div><div id="expList"></div></div>
   <div class="panel"><div class="row between"><h2>Movimientos de dinero</h2><button class="green" data-act="pay">＋ Registrar entrada</button></div><div id="paymentList"></div></div>
  </section>
  <section id="clients" class="hidden">
   <div class="panel"><div class="row between"><h2>Clientes registrados</h2><button data-act="newc">＋ Agregar cliente</button></div><div id="clientList"></div></div>
+ </section>
+ <section id="settings" class="hidden">
+  <div class="panel"><h2>Datos del negocio</h2><p class="muted small" style="margin-top:-6px">Salen en cada cotización, factura y recibo.</p>
+   <form id="bizForm">
+    <div class="grid2"><div><label for="bName">Nombre</label><input id="bName"></div><div><label for="bTag">Lema</label><input id="bTag" placeholder="Ej. Sonido profesional"></div></div>
+    <div class="grid2 mt"><div><label for="bPhone">Teléfono / WhatsApp</label><input id="bPhone" inputmode="tel"></div><div><label for="bRnc">RNC / Cédula (opcional)</label><input id="bRnc"></div></div>
+    <div class="mt"><label for="bBanks">Cuentas para transferencias (una por línea)</label><textarea id="bBanks" rows="3" placeholder="Banco Popular · Ahorro · 000000000"></textarea></div>
+    <div class="mt"><label for="bTerms">Condiciones</label><textarea id="bTerms" rows="3"></textarea></div>
+    <div class="form-actions"><button type="submit">Guardar datos</button></div>
+   </form></div>
+  <div class="panel"><h2>Logo</h2><div class="row" style="flex-wrap:nowrap"><img id="logoBig" alt="Logo" style="width:96px;height:96px;border-radius:20px;flex:none"><p class="muted small" style="margin:0">Este logo sale en la app, en los PDF y en los recibos.</p></div></div>
  </section>
  <section id="inventory" class="hidden">
   <div class="panel"><div class="row between"><h2>Almacén</h2><button data-act="newi">＋ Ingresar producto</button></div>
@@ -134,6 +151,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
    <div><label for="qDate">Fecha del evento</label><input id="qDate" type="date" required></div>
   </div>
   <div class="mt"><label for="qClient">Cliente</label><input id="qClient" list="clientOptions" required placeholder="Nombre del cliente"><datalist id="clientOptions"></datalist></div>
+  <div class="mt"><label for="qPhone">Teléfono del cliente (WhatsApp)</label><input id="qPhone" type="tel" inputmode="tel" placeholder="809-000-0000"></div>
   <div class="mt"><label for="qEvent">Nombre del evento</label><input id="qEvent" placeholder="Ej. Orquesta Proa Naval"></div>
   <div class="mt"><label for="qPlace">Lugar</label><input id="qPlace" placeholder="Lugar del evento"></div>
   <div class="grid2 mt">
@@ -188,6 +206,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
  <p class="small" id="rErr" style="color:var(--red)"></p>
  <div class="form-actions"><button type="button" class="secondary" data-close="restoreModal">Cancelar</button><button type="button" class="danger" id="rGo">Reemplazar datos</button></div>
 </div></div>
+
+<div class="modal" id="expModal"><div class="dialog" style="max-width:480px">
+ <h2>Registrar gasto</h2><form id="expForm">
+ <label for="xQuote">Evento</label><select id="xQuote"></select>
+ <div class="grid2 mt"><div><label for="xDate">Fecha</label><input id="xDate" type="date" required></div><div><label for="xAmount">Monto (RD$)</label><input id="xAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="Ej. 2000"></div></div>
+ <div class="mt"><label for="xConcept">Concepto</label><input id="xConcept" list="expOptions" required placeholder="Ej. Pago a técnico"><datalist id="expOptions"><option value="Pago a técnico"><option value="Pago a ayudante"><option value="Transporte"><option value="Combustible"><option value="Alquiler de equipo"><option value="Comida"><option value="Reparación"><option value="Compra de equipo"></datalist></div>
+ <div class="mt"><label for="xNote">Nota (opcional)</label><input id="xNote" placeholder="A quién, referencia…"></div>
+ <div class="form-actions"><button type="button" class="secondary" data-close="expModal">Cancelar</button><button type="submit">Guardar gasto</button></div>
+ </form></div></div>
 
 <div class="modal" id="stModal"><div class="dialog" style="max-width:480px">
  <h2 id="stTitle">Entregar equipo</h2><form id="stForm">
@@ -246,13 +273,13 @@ function load(){let loc=null;try{loc=JSON.parse(localStorage.getItem(KEY))}catch
 function persist(msg){
  data.updated=new Date().toISOString();
  let ok=true;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){ok=false}
- render();toast(ok?(msg||'Guardado'):'No se pudo guardar. Haz un respaldo ahora.');
+ render();autoBackup();toast(ok?(msg||'Guardado'):'No se pudo guardar. Haz un respaldo ahora.');
 }
 function setSync(){
  const donde=PC?'esta computadora':'este teléfono';
  $('sync').textContent='Guardado en '+donde;
  $('foot').textContent=`Los datos se guardan en ${donde}. Haz una copia de seguridad cada cierto tiempo.`;
- $('backupInfo').textContent=(data.updated?'Último cambio: '+new Date(data.updated).toLocaleString('es-DO',{dateStyle:'medium',timeStyle:'short',hour12:true})+'. ':'')+'Guarda el respaldo en WhatsApp o en tu correo, por si cambias de equipo.';
+ $('backupInfo').textContent=(data.updated?'Último cambio: '+new Date(data.updated).toLocaleString('es-DO',{dateStyle:'medium',timeStyle:'short',hour12:true})+' · ':'')+(NF?`Copia automática diaria en ${PC?'Documentos':'Descargas'} › Maldonado Audiovisual${lastAuto()?' (última: '+dateFmt(lastAuto())+')':''}. `:'')+'Guarda el respaldo en WhatsApp o en tu correo, por si cambias de equipo.';
 }
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3600)}
 function ask(title,text){return new Promise(res=>{$('cfTitle').textContent=title;$('cfText').textContent=text;openModal('confirmModal');
@@ -292,7 +319,7 @@ function renderCal(){
  else{$('calDayTitle').textContent='Próximas actividades';$('calDayAct').innerHTML='';$('calDay').innerHTML=up.length?up.map(agendaItem).join(''):'<div class="empty">No hay actividades próximas.</div>'}
 }
 
-function render(){
+function render(){['inventory','expenses'].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});
  const sumQ=data.quotes.reduce((s,q)=>s+total(q),0),sumP=data.payments.reduce((s,p)=>s+Number(p.amount),0);
  $('mQuoted').textContent=money(sumQ);$('mReceived').textContent=money(sumP);
  $('mDue').textContent=money(data.quotes.reduce((s,q)=>s+balance(q),0));
@@ -301,11 +328,11 @@ function render(){
  const noQ=`<div class="empty">Todavía no hay cotizaciones.<br><br><button class="secondary" data-act="restore">Traer mis datos (restaurar respaldo)</button></div>`;
  $('recent').innerHTML=recent.length?quoteTable(recent):noQ;
  $('quoteList').innerHTML=data.quotes.length?quoteTable([...data.quotes].reverse()):noQ;
- $('paymentList').innerHTML=data.payments.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Trabajo</th><th>Tipo</th><th>Método</th><th class="num">Entrada</th><th>Nota</th><th></th></tr></thead><tbody>${[...data.payments].reverse().map(p=>{const q=data.quotes.find(q=>q.id===p.quoteId);return `<tr><td style="white-space:nowrap">${dateFmt(p.date)}</td><td>${esc(q?.number||'—')}<br><span class="muted">${esc(q?.client||'')}</span></td><td>${esc(p.type)}</td><td>${esc(p.method)}</td><td class="num amount">${money(p.amount)}</td><td>${esc(p.note||'—')}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has registrado entradas de dinero.</div>';
- $('clientList').innerHTML=data.clients.length?`<div class="scroll"><table><thead><tr><th>Cliente</th><th class="num">Cotizaciones</th><th class="num">Total cotizado</th><th class="num">Saldo</th><th></th></tr></thead><tbody>${data.clients.map((c,i)=>{const qs=data.quotes.filter(q=>q.client===c);return `<tr><td>${esc(c)}</td><td class="num">${qs.length}</td><td class="num">${money(qs.reduce((s,q)=>s+total(q),0))}</td><td class="num">${money(qs.reduce((s,q)=>s+balance(q),0))}</td><td>${qs.length?'':`<button class="danger x" data-act="delc" data-id="${i}" aria-label="Eliminar cliente">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay clientes registrados.</div>';
+ $('paymentList').innerHTML=data.payments.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Trabajo</th><th>Tipo</th><th>Método</th><th class="num">Entrada</th><th>Nota</th><th></th></tr></thead><tbody>${[...data.payments].reverse().map(p=>{const q=data.quotes.find(q=>q.id===p.quoteId);return `<tr><td style="white-space:nowrap">${dateFmt(p.date)}</td><td>${esc(q?.number||'—')}<br><span class="muted">${esc(q?.client||'')}</span></td><td>${esc(p.type)}</td><td>${esc(p.method)}</td><td class="num amount">${money(p.amount)}</td><td>${esc(p.note||'—')}</td><td style="white-space:nowrap"><button class="secondary x" data-act="rcpt" data-id="${esc(p.id)}">Recibo</button> <button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has registrado entradas de dinero.</div>';
+ $('clientList').innerHTML=data.clients.length?`<div class="scroll"><table><thead><tr><th>Cliente</th><th class="num">Cotizaciones</th><th class="num">Total cotizado</th><th class="num">Saldo</th><th></th></tr></thead><tbody>${data.clients.map((c,i)=>{const qs=data.quotes.filter(q=>q.client===c);return `<tr><td>${esc(c)}${(data.phones||{})[c]?`<br><span class="muted small">${esc(data.phones[c])}</span>`:''}</td><td class="num">${qs.length}</td><td class="num">${money(qs.reduce((s,q)=>s+total(q),0))}</td><td class="num">${money(qs.reduce((s,q)=>s+balance(q),0))}</td><td>${qs.length?'':`<button class="danger x" data-act="delc" data-id="${i}" aria-label="Eliminar cliente">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay clientes registrados.</div>';
  $('clientOptions').innerHTML=data.clients.map(c=>`<option value="${esc(c)}">`).join('');
  renderInv();
- renderStage();
+ renderStage();renderLoad();renderMoney();fillBiz();
  renderCal();
  setSync();
 }
@@ -329,7 +356,7 @@ function editQuote(id){
  $('qNumber').value=q.number;$('qDate').value=q.date;$('qClient').value=q.client;$('qEvent').value=q.event||'';$('qPlace').value=q.place||'';
  setT('qStart',to24(q.start));setT('qEnd',to24(q.end));$('qNotes').value=q.notes||'';
  $('qServices').value=q.services.map(s=>s.name).join('\n');
- setEq(q.equipment);
+ setEq(q.equipment);$('qPhone').value=(data.phones||{})[q.client]||'';
  $('qPrice').value=gross(q)||'';$('qDisc').value=q.disc||'';$('qDiscType').value=q.discType||'monto';calcQ();
  $('quoteTitle').textContent='Editar '+q.number;closeModal('detailModal');openModal('quoteModal')
 }
@@ -347,13 +374,14 @@ $('quoteForm').onsubmit=e=>{
  if(data.quotes.some(q=>q.number===num&&q.id!==editingId)){$('qErr').textContent='Ya existe una cotización con el número '+num+'.';return}
  const q={id:editingId||'q'+Date.now(),number:num,date:$('qDate').value,client:$('qClient').value.trim(),event:$('qEvent').value.trim(),place:$('qPlace').value.trim(),start:to12($('qStart').value),end:to12($('qEnd').value),services,equipment,price,disc,discType,notes:$('qNotes').value.trim(),status:'Cotización pendiente'};
  if(!data.clients.includes(q.client))data.clients.push(q.client);
+ {const ph=$('qPhone').value.trim();if(ph){data.phones=data.phones||{};data.phones[q.client]=ph}}
  const i=data.quotes.findIndex(x=>x.id===editingId);if(i>=0&&data.quotes[i].invoiceDate)q.invoiceDate=data.quotes[i].invoiceDate;if(i>=0)data.quotes[i]=q;else data.quotes.push(q);
  closeModal('quoteModal');showTab('quotes');persist(editingId?'Cotización actualizada':'Cotización guardada');editingId=null
 };
 async function deleteQuote(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;const n=data.payments.filter(p=>p.quoteId===id).length;
  if(!await ask('Eliminar '+q.number,`Se borrará la cotización de ${q.client}${n?` y sus ${n} entrada(s) de dinero`:''}. No se puede deshacer.`))return;
- data.quotes=data.quotes.filter(x=>x.id!==id);data.payments=data.payments.filter(p=>p.quoteId!==id);closeModal('detailModal');persist('Cotización eliminada')
+ data.quotes=data.quotes.filter(x=>x.id!==id);data.payments=data.payments.filter(p=>p.quoteId!==id);data.expenses=(data.expenses||[]).filter(x=>x.quoteId!==id);closeModal('detailModal');persist('Cotización eliminada')
 }
 function openPayment(id){
  if(!data.quotes.length){toast('Primero crea una cotización.');return}
@@ -450,6 +478,80 @@ function stCopy(){const q=stQuote();if(!q)return;const others=data.quotes.filter
 function stText(){const q=stQuote();if(!q||!(q.stage||[]).length){toast('La lista está vacía.');return}
  const t=`EQUIPOS EN ESCENARIO\n${q.event||q.client} · ${dateFmt(q.date)}\n\n${q.stage.map(s=>`${s.back?'✅':'⬜'} ${s.name}${s.role?' ('+s.role+')':''}: ${s.items.join(', ')}${s.ref?' – '+s.ref:''}`).join('\n')}\n\nPendientes: ${q.stage.filter(s=>!s.back).length} de ${q.stage.length}`;
  if(typeof NF!=='undefined'&&NF&&!NF.desktop)NF.shareText(t);else copy(t,'Lista copiada. Pégala en WhatsApp.')}
+/* ===== Negocio, logo, recibos, gastos, carga ===== */
+const NFx=()=>typeof NF!=='undefined'?NF:null;
+const DEF_BIZ={name:'Maldonado Audiovisual',tag:'Sonido profesional',phone:'',rnc:'',banks:'',terms:''};
+const biz=()=>Object.assign({},DEF_BIZ,data.biz||{});
+function drawLogo(s){const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d'),k=s/100,F='system-ui,-apple-system,Roboto,Arial,sans-serif';
+ const g=x.createLinearGradient(0,0,s,s);g.addColorStop(0,'#14243a');g.addColorStop(1,'#2a6592');x.fillStyle=g;
+ const r=22*k;x.beginPath();x.moveTo(r,0);x.arcTo(s,0,s,s,r);x.arcTo(s,s,0,s,r);x.arcTo(0,s,0,0,r);x.arcTo(0,0,s,0,r);x.closePath();x.fill();
+ x.fillStyle='#fff';x.font=`800 ${38*k}px ${F}`;x.textBaseline='alphabetic';x.textAlign='left';x.fillText('MA',11*k,60*k);
+ x.strokeStyle='#8fc3ee';x.lineCap='round';[5,10,15].forEach((rr,i)=>{x.lineWidth=3.4*k;x.globalAlpha=1-i*.25;x.beginPath();x.arc(76*k,46*k,rr*k,-0.85,0.85);x.stroke()});x.globalAlpha=1;
+ x.fillStyle='#21a36f';x.fillRect(12*k,69*k,76*k,4*k);
+ x.fillStyle='#d7e5f2';x.font=`700 ${9*k}px ${F}`;x.textAlign='center';x.fillText('AUDIOVISUAL',50*k,86*k);
+ return c.toDataURL('image/png')}
+const LOGO=drawLogo(256);$('logoImg').src=LOGO;$('logoBig').src=LOGO;
+function fillBiz(){const b=biz();$('bName').value=b.name;$('bTag').value=b.tag;$('bPhone').value=b.phone;$('bRnc').value=b.rnc;$('bBanks').value=b.banks;$('bTerms').value=b.terms}
+$('bizForm').onsubmit=e=>{e.preventDefault();data.biz={name:$('bName').value.trim()||DEF_BIZ.name,tag:$('bTag').value.trim(),phone:$('bPhone').value.trim(),rnc:$('bRnc').value.trim(),banks:$('bBanks').value.trim(),terms:$('bTerms').value.trim()};persist('Datos del negocio guardados')};
+const bizContact=()=>{const B=biz();return [B.phone&&'Tel./WhatsApp '+B.phone,B.rnc&&'RNC '+B.rnc].filter(Boolean).join(' · ')};
+function sheetHead(t){const B=biz(),c=bizContact();return `<div style="text-align:center"><img src="${LOGO}" alt="" style="width:64px;height:64px;border-radius:14px"><h1 style="margin:6px 0 0">${esc(B.name.toUpperCase())}</h1>${B.tag?`<div class="muted small">${esc(B.tag)}</div>`:''}${c?`<div class="small">${esc(c)}</div>`:''}<p style="margin:10px 0 14px;letter-spacing:1px"><b>${t}</b></p></div>`}
+const bizFoot=()=>{const B=biz();return (B.terms?`<h3>Condiciones</h3><p class="small" style="white-space:pre-line;margin:0">${esc(B.terms)}</p>`:'')+(B.banks?`<h3>Cuentas para transferencia</h3><p class="small" style="white-space:pre-line;margin:0 0 12px">${esc(B.banks)}</p>`:'')};
+const bizText=()=>{const B=biz();return `${B.terms?'\nCONDICIONES: '+B.terms+'\n':''}${B.banks?'\nCUENTAS PARA TRANSFERENCIA:\n'+B.banks+'\n':''}${B.phone?'\nTel./WhatsApp: '+B.phone+'\n':''}`};
+function pdfHead(doc,sub){const W=612,B=biz(),c=bizContact().replace(/ · /g,'   ·   ');doc.setFillColor(20,36,58);doc.rect(0,0,W,96,'F');try{doc.addImage(LOGO,'PNG',38,14,68,68)}catch(e){}
+ doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(B.name.toUpperCase(),W/2+34,38,{align:'center'});
+ doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(sub,W/2+34,58,{align:'center'});
+ if(c){doc.setFontSize(9);doc.setTextColor(215,229,242);doc.text(c,W/2+34,78,{align:'center'})}doc.setTextColor(23,35,53)}
+const waNum=name=>{let d=String((data.phones||{})[name]||'').replace(/\D/g,'');if(d.length===10)d='1'+d;return d.length>=11?d:''};
+function openUrl(u){const N=NFx();if(N&&N.openUrl){N.openUrl(u);return}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function sendText(t,client){const n=waNum(client),N=NFx();if(n)openUrl('https://wa.me/'+n+'?text='+encodeURIComponent(t));else if(N&&!N.desktop)N.shareText(t);else copy(t,'Copiado. Pégalo en WhatsApp.')}
+const rcPay=id=>data.payments.find(x=>x.id===id);
+const rcQuote=p=>data.quotes.find(x=>x.id===p.quoteId)||{id:'',number:'—',client:'',event:'',date:'',services:[],equipment:[]};
+const rcClient=id=>{const p=rcPay(id);return p?rcQuote(p).client:''};
+function rcInfo(p){const q=rcQuote(p),ps=qPays(q),i=ps.findIndex(x=>x.id===p.id),paid=ps.slice(0,i+1).reduce((s,x)=>s+Number(x.amount),0),t=q.id?total(q):0;return {q,no:`R-${q.number}-${i+1}`,total:t,paid,bal:Math.max(0,t-paid)}}
+function showReceipt(id){const p=rcPay(id);if(!p)return;const R=rcInfo(p),q=R.q,N=NFx();closeModal('detailModal');
+ $('sheetContent').innerHTML=`<div class="actions no-print" style="justify-content:flex-end;margin-bottom:10px">${N&&!N.desktop?`<button class="green" data-act="rwa" data-id="${esc(p.id)}">Enviar recibo por WhatsApp</button>`:''}<button data-act="rpdf" data-id="${esc(p.id)}">${N?'Guardar PDF':'Descargar PDF'}</button><button class="secondary" data-act="rtxt" data-id="${esc(p.id)}">Enviar texto</button><button class="secondary" data-close="sheetModal">Cerrar</button></div>
+ ${sheetHead('RECIBO DE PAGO')}
+ <p><b>Recibo:</b> ${esc(R.no)} &nbsp; <b>Fecha:</b> ${dateFmt(p.date)}<br><b>Recibimos de:</b> ${esc(q.client)}<br><b>Por concepto de:</b> ${esc(p.type)} · ${docName(q)} ${esc(q.number)}${q.event?` (${esc(q.event)}, ${dateFmt(q.date)})`:''}<br><b>Método:</b> ${esc(p.method)}${p.note?` · ${esc(p.note)}`:''}</p>
+ <div class="tot" style="text-align:center;font-size:22px;color:var(--green)">Monto recibido: ${money(p.amount)}</div>
+ <table><tbody><tr><td>Total del servicio</td><td class="num">${money(R.total)}</td></tr><tr><td>Pagado hasta hoy</td><td class="num">${money(R.paid)}</td></tr><tr><td><b>${R.bal>0?'Saldo pendiente':'Saldo'}</b></td><td class="num"><b style="color:${R.bal>0?'var(--red)':'var(--green)'}">${R.bal>0?money(R.bal):'PAGADO ✓'}</b></td></tr></tbody></table>
+ <p style="margin-top:44px;text-align:center">______________________________<br><span class="small">Recibido por · ${esc(biz().name)}</span></p>`;
+ openModal('sheetModal')}
+function rcText(id){const p=rcPay(id);if(!p)return '';const R=rcInfo(p),q=R.q,B=biz();return `${B.name.toUpperCase()}\nRECIBO DE PAGO ${R.no}\nFecha: ${dateFmt(p.date)}\n\nRecibimos de: ${q.client}\nConcepto: ${p.type} – ${docName(q)} ${q.number}${q.event?' ('+q.event+')':''}\nMétodo: ${p.method}${p.note?' · '+p.note:''}\n\nMONTO RECIBIDO: ${money(p.amount)}\nTotal del servicio: ${money(R.total)}\nPagado hasta hoy: ${money(R.paid)}\n${R.bal>0?'SALDO PENDIENTE: '+money(R.bal):'SALDO: PAGADO ✓'}\n\n¡Gracias por su pago!${B.phone?'\n'+B.name+' · '+B.phone:''}`}
+function makeReceiptPDF(p){const R=rcInfo(p),q=R.q,B=biz(),doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),W=612,M=50;let y=130;
+ pdfHead(doc,'RECIBO DE PAGO '+R.no);doc.setFontSize(11);
+ [['Fecha',dateFmt(p.date)],['Recibimos de',q.client],['Concepto',`${p.type} – ${docName(q)} ${q.number}${q.event?' ('+q.event+', '+dateFmt(q.date)+')':''}`],['Método',p.method+(p.note?' · '+p.note:'')]].forEach(([k,v])=>{doc.setFont('helvetica','bold');doc.text(k+':',M,y);doc.setFont('helvetica','normal');const l=doc.splitTextToSize(String(v||'—'),W-M*2-100);doc.text(l,M+100,y);y+=l.length*14+6});
+ y+=12;doc.setFillColor(229,245,237);doc.rect(M,y,W-M*2,48,'F');doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(22,115,77);doc.text('MONTO RECIBIDO: '+money(p.amount),W/2,y+31,{align:'center'});doc.setTextColor(23,35,53);y+=78;
+ doc.setFontSize(11);[['Total del servicio',money(R.total)],['Pagado hasta hoy',money(R.paid)]].forEach(([k,v])=>{doc.setFont('helvetica','normal');doc.text(k,M,y);doc.text(v,W-M,y,{align:'right'});y+=18});
+ doc.setFont('helvetica','bold');doc.setFontSize(13);if(R.bal>0)doc.setTextColor(179,59,54);else doc.setTextColor(22,115,77);doc.text(R.bal>0?'Saldo pendiente':'Saldo',M,y+4);doc.text(R.bal>0?money(R.bal):'PAGADO',W-M,y+4,{align:'right'});doc.setTextColor(23,35,53);y+=34;
+ if(B.banks){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Cuentas para transferencia',M,y);y+=15;doc.setFont('helvetica','normal');doc.setFontSize(10);const l=doc.splitTextToSize(B.banks,W-M*2);doc.text(l,M,y);y+=l.length*13}
+ y+=60;doc.setDrawColor(150,150,150);doc.line(W/2-110,y,W/2+110,y);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Recibido por · '+B.name,W/2,y+14,{align:'center'});
+ doc.setFontSize(9);doc.setTextColor(101,114,134);doc.text('¡Gracias por su pago!'+(B.phone?'   ·   '+B.phone:''),W/2,762,{align:'center'});
+ return doc.output('datauristring').split(',')[1]}
+async function rcPDF(id,btn,wa){const p=rcPay(id);if(!p)return;const R=rcInfo(p),N=NFx(),name=`Recibo ${R.no} - ${R.q.client}.pdf`.replace(/[\\/:*?"<>|]/g,'');btn.disabled=true;const old=btn.textContent;btn.textContent='Preparando…';
+ try{await loadJsPDF();const b64=makeReceiptPDF(p);
+  if(N){const where=N.saveFile(name,b64,'application/pdf');if(!where){toast('No se pudo guardar el PDF.');return}
+   if(wa&&N.shareWhatsApp){toast('Abriendo WhatsApp…');N.shareWhatsApp(where,'application/pdf',`Recibo ${R.no} · ${biz().name}`,waNum(R.q.client))}else{toast(N.desktop?'Recibo guardado en Documentos':'Recibo guardado en Descargas');N.shareFile(where,'application/pdf')}}
+  else if(typeof dl!=='undefined'&&dl){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await dl.save({filename:name,data:new Blob([u],{type:'application/pdf'})});toast('Recibo listo')}
+  else{const a=document.createElement('a');a.href='data:application/pdf;base64,'+b64;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Recibo listo')}}
+ catch(e){toast(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo crear el recibo.')}finally{btn.disabled=false;btn.textContent=old}}
+const expOf=q=>(data.expenses||[]).filter(x=>x.quoteId===q.id);
+const expSum=q=>expOf(q).reduce((s,x)=>s+Number(x.amount),0);
+function openExp(qid){$('expForm').reset();$('xQuote').innerHTML='<option value="">Gasto general (sin evento)</option>'+[...data.quotes].sort(sortEv).reverse().map(q=>`<option value="${esc(q.id)}">${dateFmt(q.date)} · ${esc(q.event||q.client)}</option>`).join('');
+ $('xQuote').value=qid||'';$('xDate').value=today();closeModal('detailModal');openModal('expModal')}
+$('expForm').onsubmit=e=>{e.preventDefault();const amt=Number($('xAmount').value);if(!(amt>0))return;data.expenses=data.expenses||[];
+ data.expenses.push({id:'x'+Date.now(),quoteId:$('xQuote').value,date:$('xDate').value,concept:$('xConcept').value.trim(),amount:amt,note:$('xNote').value.trim()});closeModal('expModal');showTab('payments');persist('Gasto de '+money(amt)+' guardado')};
+async function delExp(id){const x=(data.expenses||[]).find(e=>e.id===id);if(!x)return;if(!await ask('Eliminar gasto',`¿Borrar el gasto de ${money(x.amount)} (${x.concept})?`))return;data.expenses=data.expenses.filter(e=>e.id!==id);persist('Gasto eliminado')}
+function renderMoney(){const ex=data.expenses||[],m=today().slice(0,7),cob=data.payments.filter(p=>String(p.date).startsWith(m)).reduce((s,p)=>s+Number(p.amount),0),gas=ex.filter(x=>String(x.date).startsWith(m)).reduce((s,x)=>s+Number(x.amount),0),g=cob-gas;
+ $('monthBox').innerHTML=`<div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0"><div class="card metric"><small>Cobrado</small><strong style="color:var(--green)">${money(cob)}</strong></div><div class="card metric"><small>Gastos</small><strong style="color:var(--red)">${money(gas)}</strong></div><div class="card metric"><small>Ganancia</small><strong style="color:${g<0?'var(--red)':'var(--navy)'}">${money(g)}</strong></div></div>`;
+ $('expList').innerHTML=ex.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Concepto / evento</th><th class="num">Monto</th><th></th></tr></thead><tbody>${[...ex].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{const q=data.quotes.find(q=>q.id===x.quoteId);return `<tr><td style="white-space:nowrap">${dateFmt(x.date)}</td><td>${esc(x.concept)}${x.note?` · <span class="muted">${esc(x.note)}</span>`:''}<br><span class="muted small">${q?esc(q.number+' · '+(q.event||q.client)):'Gasto general'}</span></td><td class="num amount" style="color:var(--red)">${money(x.amount)}</td><td><button class="danger x" data-act="delx" data-id="${esc(x.id)}" aria-label="Eliminar gasto">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has registrado gastos.</div>'}
+function renderLoad(){const q=stQuote(),eq=q?q.equipment.filter(x=>x[1]):[];if(document.activeElement!==$('ldNote'))$('ldNote').value=q?(q.loadNote||''):'';
+ if(!q||!eq.length){$('ldSum').textContent=q?'Esta cotización no tiene equipamiento.':'';$('ldList').innerHTML='';return}
+ const L=q.load||{},o=eq.filter(x=>(L[norm(x[1])]||{}).out).length,b=eq.filter(x=>(L[norm(x[1])]||{}).back).length;
+ $('ldSum').innerHTML=`Salieron <b>${o}</b> de ${eq.length} · Regresaron <b style="color:${o&&b<o?'var(--red)':'var(--green)'}">${b}</b> de ${o}${o&&b===o&&o===eq.length?' · ✓ Todo de vuelta':''}`;
+ $('ldList').innerHTML=eq.map(x=>{const k=norm(x[1]),s=L[k]||{};return `<div class="stc"><div class="who"><b>${esc(x[0])}</b> ${esc(x[1])}</div><div class="chips"><label><input type="checkbox" data-ld="out" data-k="${esc(k)}"${s.out?' checked':''}> Salió</label><label><input type="checkbox" data-ld="back" data-k="${esc(k)}"${s.back?' checked':''}> Regresó</label></div></div>`}).join('')}
+$('ldList').addEventListener('change',e=>{const c=e.target.closest('[data-ld]'),q=stQuote();if(!c||!q)return;q.load=q.load||{};const s=q.load[c.dataset.k]=q.load[c.dataset.k]||{};s[c.dataset.ld]=c.checked;if(c.dataset.ld==='back'&&c.checked)s.out=true;persist(c.checked?(c.dataset.ld==='out'?'Marcado: salió':'Marcado: regresó'):'Desmarcado')});
+$('ldNote').addEventListener('change',()=>{const q=stQuote();if(!q)return;q.loadNote=$('ldNote').value.trim();persist('Nota guardada')});
+$('qClient').addEventListener('change',()=>{const p=(data.phones||{})[$('qClient').value.trim()];if(p&&!$('qPhone').value)$('qPhone').value=p});
 function calcQ(){const q={services:[],price:Number($('qPrice').value)||0,disc:Number($('qDisc').value)||0,discType:$('qDiscType').value},g=gross(q),d=discAmt(q);
  $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`:''}
 $('qPrice').oninput=$('qDisc').oninput=$('qDiscType').onchange=calcQ;
@@ -461,25 +563,25 @@ function showDetail(id){
  <p><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Fecha del evento:</b> ${dateFmt(q.date)}${isInv(q)?`<br><b>Facturada:</b> ${dateFmt(invDate(q))}`:''}<br><b>Horario:</b> ${esc(q.start||'—')} – ${esc(q.end||'—')}</p>
  <h3>Servicios cotizados</h3><table><tbody>${svcRows(q)}</tbody></table>
  <h3>Equipamiento</h3>${q.equipment.length?`<table><tbody>${q.equipment.map(x=>`<tr><td class="num" style="width:50px">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Sin equipamiento detallado.</p>'}
- <p>${discAmt(q)?`<b>Precio:</b> ${money(gross(q))}<br><b>${discLbl(q)}:</b> −${money(discAmt(q))}<br>`:''}<b>Total ${isInv(q)?'facturado':'cotizado'}:</b> ${money(total(q))}<br><b>Dinero recibido:</b> ${money(received(q))}<br><b>Saldo pendiente:</b> ${money(balance(q))}</p>
- <h3>Entradas registradas</h3>${ps.length?`<table><tbody>${ps.map(p=>`<tr><td>${dateFmt(p.date)} · ${esc(p.type)} · ${esc(p.method)}${p.note?`<br><span class="muted small">${esc(p.note)}</span>`:''}</td><td class="num">${money(p.amount)}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Todavía no hay pagos registrados.</p>'}
+ <p>${discAmt(q)?`<b>Precio:</b> ${money(gross(q))}<br><b>${discLbl(q)}:</b> −${money(discAmt(q))}<br>`:''}<b>Total ${isInv(q)?'facturado':'cotizado'}:</b> ${money(total(q))}<br>${expOf(q).length?`<b>Gastos del evento:</b> −${money(expSum(q))}<br><b>Ganancia:</b> ${money(total(q)-expSum(q))}<br>`:''}<b>Dinero recibido:</b> ${money(received(q))}<br><b>Saldo pendiente:</b> ${money(balance(q))}</p>
+ <h3>Entradas registradas</h3>${ps.length?`<table><tbody>${ps.map(p=>`<tr><td>${dateFmt(p.date)} · ${esc(p.type)} · ${esc(p.method)}${p.note?`<br><span class="muted small">${esc(p.note)}</span>`:''}</td><td class="num">${money(p.amount)}</td><td style="white-space:nowrap"><button class="secondary x" data-act="rcpt" data-id="${esc(p.id)}">Recibo</button> <button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Todavía no hay pagos registrados.</p>'}
  <p class="muted small">${esc(q.notes)}</p>
- <div class="actions"><button data-act="sheet" data-id="${esc(q.id)}">Ver ${isInv(q)?'factura':'cotización'} para imprimir / enviar</button>${isInv(q)?'':`<button class="secondary" data-act="inv" data-id="${esc(q.id)}">Convertir en factura</button>`}<button class="green" data-act="pay" data-id="${esc(q.id)}">Registrar entrada</button><button class="secondary" data-act="stq" data-id="${esc(q.id)}">🎧 Escenario</button><button class="secondary" data-act="edit" data-id="${esc(q.id)}">Editar</button><button class="danger" data-act="delq" data-id="${esc(q.id)}">Eliminar</button></div>`;
+ <div class="actions"><button data-act="sheet" data-id="${esc(q.id)}">Ver ${isInv(q)?'factura':'cotización'} para imprimir / enviar</button>${isInv(q)?'':`<button class="secondary" data-act="inv" data-id="${esc(q.id)}">Convertir en factura</button>`}<button class="green" data-act="pay" data-id="${esc(q.id)}">Registrar entrada</button><button class="secondary" data-act="stq" data-id="${esc(q.id)}">🎧 Escenario</button><button class="secondary" data-act="expq" data-id="${esc(q.id)}">＋ Gasto</button><button class="secondary" data-act="edit" data-id="${esc(q.id)}">Editar</button><button class="danger" data-act="delq" data-id="${esc(q.id)}">Eliminar</button></div>`;
  openModal('detailModal')
 }
 function quoteText(q){
- return `MALDONADO AUDIOVISUAL\n${docName(q).toUpperCase()} ${q.number}\n${isInv(q)?`Fecha de factura: ${dateFmt(invDate(q))}\n`:''}\nFecha del evento: ${dateFmt(q.date)}\nCliente: ${q.client}\nEvento: ${q.event}\nLugar: ${q.place}\nHorario: ${q.start} a ${q.end}\n\nSERVICIOS\n${q.services.map(s=>`• ${s.name}${Number(s.price)>0?': '+money(s.price):''}`).join('\n')}\n${q.equipment.length?`\nEQUIPAMIENTO\n${q.equipment.map(x=>`• ${x[0]} ${x[1]}`).join('\n')}\n`:''}${discAmt(q)?`\nPrecio: ${money(gross(q))}\n${discLbl(q)}: -${money(discAmt(q))}`:''}\nTOTAL: ${money(total(q))}\n${isInv(q)?`\nPAGOS RECIBIDOS\n${qPays(q).map(p=>`• ${dateFmt(p.date)} ${p.type}: ${money(p.amount)}`).join('\n')}\nTotal pagado: ${money(received(q))}\n${balance(q)>0?'SALDO PENDIENTE: '+money(balance(q)):'PAGADA'}\n`:''}${q.notes?`\n${q.notes}\n`:''}\n${docName(q)} comercial · No es comprobante fiscal`;
+ return `${biz().name.toUpperCase()}\n${docName(q).toUpperCase()} ${q.number}\n${isInv(q)?`Fecha de factura: ${dateFmt(invDate(q))}\n`:''}\nFecha del evento: ${dateFmt(q.date)}\nCliente: ${q.client}\nEvento: ${q.event}\nLugar: ${q.place}\nHorario: ${q.start} a ${q.end}\n\nSERVICIOS\n${q.services.map(s=>`• ${s.name}${Number(s.price)>0?': '+money(s.price):''}`).join('\n')}\n${q.equipment.length?`\nEQUIPAMIENTO\n${q.equipment.map(x=>`• ${x[0]} ${x[1]}`).join('\n')}\n`:''}${discAmt(q)?`\nPrecio: ${money(gross(q))}\n${discLbl(q)}: -${money(discAmt(q))}`:''}\nTOTAL: ${money(total(q))}\n${isInv(q)?`\nPAGOS RECIBIDOS\n${qPays(q).map(p=>`• ${dateFmt(p.date)} ${p.type}: ${money(p.amount)}`).join('\n')}\nTotal pagado: ${money(received(q))}\n${balance(q)>0?'SALDO PENDIENTE: '+money(balance(q)):'PAGADA'}\n`:''}${q.notes?`\n${q.notes}\n`:''}${bizText()}\n${docName(q)} comercial · No es comprobante fiscal`;
 }
 function showSheet(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;closeModal('detailModal');
  const txtBtn=NF&&!PC?'Enviar texto':'Copiar texto (WhatsApp)';
  $('sheetContent').innerHTML=`<div class="actions no-print" style="justify-content:flex-end;margin-bottom:10px"><button data-act="pdf" data-id="${esc(q.id)}">${PC?'Guardar PDF':'PDF / Otras apps'}</button><button class="secondary" data-act="print" data-id="${esc(q.id)}">Imprimir</button>${NF?`<button class="green" data-act="wa" data-id="${esc(q.id)}">${PC?'PDF para WhatsApp':'Enviar PDF por WhatsApp'}</button>`:''}<button class="${NF?'secondary':'green'}" data-act="copyq" data-id="${esc(q.id)}">${txtBtn}</button><button class="secondary" data-close="sheetModal">Cerrar</button></div>
- <h1>MALDONADO AUDIOVISUAL</h1><p style="text-align:center;margin:-6px 0 14px;letter-spacing:1px"><b>${docName(q).toUpperCase()}</b></p>
+ ${sheetHead(docName(q).toUpperCase())}
  <p><b>Número:</b> ${esc(q.number)}${isInv(q)?` &nbsp; <b>Fecha de factura:</b> ${dateFmt(invDate(q))}`:''}<br><b>Fecha del evento:</b> ${dateFmt(q.date)}<br><b>Cliente:</b> ${esc(q.client)}<br><b>Evento:</b> ${esc(q.event)}<br><b>Lugar:</b> ${esc(q.place)}<br><b>Horario:</b> ${esc(q.start)} a ${esc(q.end)}</p>
  <h3>Servicios</h3><table><thead><tr><th>Servicio</th>${svcSum(q)>0?'<th class="num">Precio</th>':''}</tr></thead><tbody>${svcRows(q)}</tbody></table>
  ${q.equipment.length?`<h3>Equipamiento</h3><table><thead><tr><th class="num">Cant.</th><th>Descripción</th></tr></thead><tbody>${q.equipment.map(x=>`<tr><td class="num" style="width:60px">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table>`:''}
  ${discAmt(q)?`<div style="text-align:right;margin-top:12px">Precio: ${money(gross(q))}<br>${discLbl(q)}: −${money(discAmt(q))}</div>`:''}<div class="tot">TOTAL: ${money(total(q))}</div>${isInv(q)?payBlock(q):''}${q.notes?`<div class="notice" style="background:#f1f4f8;border-color:#dce4ed;color:#172335">${esc(q.notes)}</div>`:''}
- <p class="muted small" style="text-align:center">${docName(q)} comercial · No es comprobante fiscal</p>`;
+ ${bizFoot()}<p class="muted small" style="text-align:center">${docName(q)} comercial · No es comprobante fiscal</p>`;
  openModal('sheetModal')
 }
 let jspdfP=null;
@@ -487,10 +589,8 @@ function loadJsPDF(){if(window.jspdf)return Promise.resolve();if(!jspdfP)jspdfP=
 function makePDF(q){
  const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),W=612,H=792,M=50;let y=0;
  const need=h=>{if(y+h>H-60){doc.addPage();y=M}};
- doc.setFillColor(20,36,58);doc.rect(0,0,W,86,'F');
- doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('MALDONADO AUDIOVISUAL',W/2,42,{align:'center'});
- doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(docName(q).toUpperCase()+' '+q.number,W/2,64,{align:'center'});
- doc.setTextColor(23,35,53);y=118;doc.setFontSize(11);
+ pdfHead(doc,docName(q).toUpperCase()+' '+q.number);
+ doc.setTextColor(23,35,53);y=124;doc.setFontSize(11);
  [...(isInv(q)?[['Facturada',dateFmt(invDate(q))]]:[]),['Fecha',dateFmt(q.date)],['Cliente',q.client],['Evento',q.event],['Lugar',q.place],['Horario',`${q.start||'—'} a ${q.end||'—'}`]].forEach(([k,v])=>{
   doc.setFont('helvetica','bold');doc.text(k+':',M,y);doc.setFont('helvetica','normal');const l=doc.splitTextToSize(String(v||'—'),W-M*2-70);doc.text(l,M+70,y);y+=l.length*14+4});
  const table=(title,head,rows,right,o=60)=>{
@@ -508,6 +608,7 @@ function makePDF(q){
   y+=26;need(44);doc.setTextColor(23,35,53);doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('Total pagado: '+money(received(q)),W-M,y,{align:'right'});y+=20;
   doc.setFont('helvetica','bold');doc.setFontSize(14);if(b>0)doc.setTextColor(179,59,54);else doc.setTextColor(22,115,77);doc.text(b>0?'SALDO PENDIENTE: '+money(b):'PAGADA',W-M,y,{align:'right'});doc.setTextColor(23,35,53)}
  if(q.notes){doc.setFont('helvetica','normal');doc.setFontSize(10);const l=doc.splitTextToSize(q.notes,W-M*2-24),h=l.length*13+20;y+=20;need(h);doc.setFillColor(241,244,248);doc.rect(M,y,W-M*2,h,'F');doc.text(l,M+12,y+17);y+=h}
+ {const B=biz();[['Condiciones',B.terms],['Cuentas para transferencia',B.banks]].filter(x=>x[1]).forEach(([t,v])=>{const l=doc.splitTextToSize(v,W-M*2);y+=24;need(l.length*13+20);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(23,35,53);doc.text(t,M,y);y+=15;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(l,M,y);y+=l.length*13})}
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9);doc.setTextColor(101,114,134);doc.setFont('helvetica','normal');doc.text(docName(q)+' comercial · No es comprobante fiscal',W/2,H-30,{align:'center'})}
  return doc.output('datauristring').split(',')[1];
 }
@@ -523,7 +624,7 @@ async function downloadPDF(id,btn,wa){
  try{await loadJsPDF();const name=fileSafe(`${isInv(q)?'Factura':'Cotizacion'} ${q.number} - ${q.client}`)+'.pdf';
   const where=saveOut(name,makePDF(q),'application/pdf');
   if(!where)toast('No se pudo guardar el PDF.');
-  else if(NF){if(wa&&NF.shareWhatsApp){toast(PC?'Arrastra el PDF a WhatsApp':'Abriendo WhatsApp…');NF.shareWhatsApp(where,'application/pdf',`${docName(q)} ${q.number} · Maldonado Audiovisual`)}else{toast(PC?'PDF guardado en Documentos › Maldonado Audiovisual':'PDF guardado en Descargas › Maldonado Audiovisual');NF.shareFile(where,'application/pdf')}}
+  else if(NF){if(wa&&NF.shareWhatsApp){toast(PC?'Arrastra el PDF a WhatsApp':'Abriendo WhatsApp…');NF.shareWhatsApp(where,'application/pdf',`${docName(q)} ${q.number} · ${biz().name}`,waNum(q.client))}else{toast(PC?'PDF guardado en Documentos › Maldonado Audiovisual':'PDF guardado en Descargas › Maldonado Audiovisual');NF.shareFile(where,'application/pdf')}}
   else toast('PDF listo: '+q.number)}
  catch(e){toast('No se pudo crear el PDF.')}
  finally{btn.disabled=false;btn.textContent=old}
@@ -554,12 +655,15 @@ document.addEventListener('click',e=>{
   case 'newq':newQuote();break;case 'pay':openPayment(id);break;case 'view':showDetail(id);break;
   case 'edit':editQuote(id);break;case 'delq':deleteQuote(id);break;case 'delp':deletePayment(id);break;
   case 'sheet':showSheet(id);break;
+  case 'rcpt':showReceipt(id);break;case 'rtxt':sendText(rcText(id),rcClient(id));break;case 'rpdf':rcPDF(id,b,false);break;case 'rwa':rcPDF(id,b,true);break;
+  case 'expnew':openExp();break;case 'expq':openExp(id);break;case 'delx':delExp(id);break;
+  case 'ldall':{const q=stQuote();if(q){q.load=q.load||{};q.equipment.forEach(x=>{const k=norm(x[1]);q.load[k]=Object.assign(q.load[k]||{},{out:true})});persist('Todo marcado como salido')}break}
   case 'stnew':openStage();break;case 'stedit':openStage(id);break;case 'stback':stBack(id);break;case 'stcopy':stCopy();break;case 'sttext':stText();break;
   case 'stq':stSel=id;closeModal('detailModal');showTab('stage');renderStage();break;
   case 'newi':openInv();break;case 'edi':openInv(id);break;case 'invimp':importInv();break;
   case 'eqadd':eqRow('','').querySelector('.eq-n').focus();break;case 'eqdel':b.closest('.eqr').remove();eqCheck();break;
   case 'inv':{const q=data.quotes.find(x=>x.id===id);if(q){q.invoiceDate=today();persist('Ahora es la Factura '+q.number);showDetail(id)}break}case 'pdf':downloadPDF(id,b);break;case 'wa':downloadPDF(id,b,true);break;
-  case 'copyq':{const txt=quoteText(data.quotes.find(x=>x.id===id));if(NF&&!PC)NF.shareText(txt);else copy(txt,'Cotización copiada. Pégala en WhatsApp.');break}
+  case 'copyq':{const q=data.quotes.find(x=>x.id===id);sendText(quoteText(q),q.client);break}
   case 'print':{const q=data.quotes.find(x=>x.id===id);try{NF?NF.print(fileSafe('Cotizacion '+(q?q.number:''))):window.print()}catch(err){toast('No se pudo abrir la impresión.')}break}
   case 'newc':$('clientForm').reset();openModal('clientModal');break;
   case 'delc':{const n=data.clients[+id];ask('Eliminar cliente','¿Borrar a '+n+' de la lista?').then(y=>{if(y){data.clients.splice(+id,1);persist('Cliente eliminado')}});break}
@@ -576,7 +680,9 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 // La fecha de "hoy" cambia si la app queda abierta de un día para otro
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
-load();render();
+const lastAuto=()=>{try{return localStorage.getItem('ma_lastauto')||''}catch(e){return ''}};
+function autoBackup(){if(!NF||lastAuto()===today()||!data.quotes.length)return;try{if(NF.saveFile(`Respaldo automatico ${today()}.json`,b64utf8(JSON.stringify(data)),'application/json'))localStorage.setItem('ma_lastauto',today())}catch(e){}}
+load();render();autoBackup();
 }
 </script>
 </body>

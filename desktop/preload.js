@@ -20,6 +20,7 @@ window.NativeFiles = {
   shareWhatsApp(ruta) { shell.showItemInFolder(ruta); },  // en la PC: muestra el PDF para arrastrarlo a WhatsApp          // abre el PDF en el visor de Windows
   shareText(texto) { clipboard.writeText(texto); },    // en la PC se copia para pegarlo en WhatsApp Web
   copy(texto) { clipboard.writeText(texto); },
+  openUrl(url) { shell.openExternal(url); },
   print() { window.print(); },
   platform() { return 'windows'; },
 };

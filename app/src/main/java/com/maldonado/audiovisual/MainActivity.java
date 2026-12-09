@@ -136,12 +136,14 @@ public class MainActivity extends Activity {
 
         /** Abre WhatsApp directo con el archivo adjunto (WhatsApp normal o Business). */
         @JavascriptInterface
-        public void shareWhatsApp(String uri, String mime, String texto) {
+        public void shareWhatsApp(String uri, String mime, String texto, String numero) {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType(mime);
                 i.putExtra(Intent.EXTRA_STREAM, Uri.parse(uri));
                 if (texto != null && !texto.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, texto);
+                // Con el número del cliente, WhatsApp abre directo su chat
+                if (numero != null && !numero.isEmpty()) i.putExtra("jid", numero + "@s.whatsapp.net");
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
                     try {
@@ -154,6 +156,13 @@ public class MainActivity extends Activity {
                     i.setPackage(null);
                     startActivity(Intent.createChooser(i, "Enviar"));
                 } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
             });
         }
 

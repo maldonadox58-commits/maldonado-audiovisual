@@ -57,6 +57,7 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td
 .ag-date{flex:none;width:54px;text-align:center;background:#eaf0f6;border-radius:10px;padding:7px 0;color:var(--navy)}.ag-date b{display:block;font-size:21px;line-height:1}.ag-date span{font-size:11px;text-transform:uppercase;font-weight:700}
 .ag-body{flex:1;font-size:14px}
 .tp{display:flex;gap:6px;align-items:center}.tp select{width:auto;flex:1;padding:10px 6px}.tp b{color:var(--muted)}
+.eqr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:8px}.eq-av{grid-column:1/-1;margin-top:-3px}.eq-av.bad{color:var(--red);font-weight:700}
 .money-box{background:#f5f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
 .calc{margin-top:10px;font-size:14px;color:var(--muted)}.calc b{display:block;font-size:18px;color:var(--green);margin-top:2px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
@@ -75,6 +76,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
   <button data-tab="quotes">Cotizaciones y facturas</button>
   <button data-tab="payments">Movimientos de dinero</button>
   <button data-tab="clients">Clientes</button>
+  <button data-tab="inventory">Almacén</button>
  </div>
  <section id="dashboard">
   <div class="cards">
@@ -104,6 +106,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
  <section id="clients" class="hidden">
   <div class="panel"><div class="row between"><h2>Clientes registrados</h2><button data-act="newc">＋ Agregar cliente</button></div><div id="clientList"></div></div>
  </section>
+ <section id="inventory" class="hidden">
+  <div class="panel"><div class="row between"><h2>Almacén</h2><button data-act="newi">＋ Ingresar producto</button></div>
+   <div class="row" style="flex-wrap:nowrap;gap:8px"><label for="invDate" style="margin:0;white-space:nowrap">Disponibilidad para el</label><input id="invDate" type="date" style="max-width:200px"></div>
+   <div id="invList" class="mt"></div></div>
+ </section>
  <footer id="foot"></footer>
 </main>
 
@@ -122,7 +129,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
    <div><label>Hora de terminación</label><div class="tp" data-for="qEnd"></div><input type="hidden" id="qEnd"></div>
   </div>
   <div class="mt"><label for="qServices">Servicios incluidos (uno por línea)</label><textarea id="qServices" rows="3" placeholder="Sistema de sonido para orquesta&#10;Servicio de DJ" required></textarea></div>
-  <div class="mt"><label for="qEquipment">Equipamiento (uno por línea: cantidad y descripción)</label><textarea id="qEquipment" rows="4" placeholder="14 pedestales para micrófonos&#10;2 subwoofers dobles (uno por lado)"></textarea></div>
+  <div class="mt"><label>Equipamiento</label><div id="eqRows"></div><button type="button" class="secondary x" data-act="eqadd">＋ Agregar equipo</button><datalist id="invOptions"></datalist></div>
   <div class="money-box mt">
    <div class="grid2">
     <div><label for="qPrice">Precio total (RD$)</label><input id="qPrice" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="Ej. 20000"></div>
@@ -170,6 +177,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
  <div class="form-actions"><button type="button" class="secondary" data-close="restoreModal">Cancelar</button><button type="button" class="danger" id="rGo">Reemplazar datos</button></div>
 </div></div>
 
+<div class="modal" id="invModal"><div class="dialog" style="max-width:460px">
+ <h2 id="invTitle">Ingresar producto</h2><form id="invForm">
+ <label for="iName">Producto</label><input id="iName" required placeholder="Ej. Pedestales para micrófonos">
+ <div class="grid2 mt"><div><label for="iQty">Cantidad en almacén</label><input id="iQty" type="number" inputmode="numeric" min="0" step="1" required placeholder="Ej. 20"></div>
+ <div><label for="iCat">Categoría (opcional)</label><input id="iCat" list="catOptions" placeholder="Ej. Micrófonos"><datalist id="catOptions"></datalist></div></div>
+ <div class="mt"><label for="iNote">Nota (opcional)</label><input id="iNote" placeholder="Marca, modelo, estado…"></div>
+ <p class="small" id="iErr" style="color:var(--red)"></p>
+ <div class="form-actions"><button type="button" class="danger" id="iDel">Eliminar</button><button type="button" class="secondary" data-close="invModal">Cancelar</button><button type="submit">Guardar</button></div>
+ </form></div></div>
+
 <div class="modal" id="confirmModal"><div class="dialog" style="max-width:420px">
  <h2 id="cfTitle">¿Seguro?</h2><p id="cfText" class="muted"></p>
  <div class="form-actions"><button type="button" class="secondary" id="cfNo">Cancelar</button><button type="button" class="danger" id="cfYes">Sí, continuar</button></div>
@@ -201,7 +218,7 @@ const stCls=s=>s==='Pagada'?'paid':s==='Pago parcial'?'partial':'pending';
 
 const empty=()=>({quotes:[],payments:[],clients:[],updated:null});
 const valid=d=>d&&Array.isArray(d.quotes)&&Array.isArray(d.payments)&&Array.isArray(d.clients);
-function load(){let loc=null;try{loc=JSON.parse(localStorage.getItem(KEY))}catch(e){}data=valid(loc)?loc:empty()}
+function load(){let loc=null;try{loc=JSON.parse(localStorage.getItem(KEY))}catch(e){}data=valid(loc)?loc:empty();if(!Array.isArray(data.inventory))data.inventory=[]}
 function persist(msg){
  data.updated=new Date().toISOString();
  let ok=true;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){ok=false}
@@ -263,6 +280,7 @@ function render(){
  $('paymentList').innerHTML=data.payments.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Trabajo</th><th>Tipo</th><th>Método</th><th class="num">Entrada</th><th>Nota</th><th></th></tr></thead><tbody>${[...data.payments].reverse().map(p=>{const q=data.quotes.find(q=>q.id===p.quoteId);return `<tr><td style="white-space:nowrap">${dateFmt(p.date)}</td><td>${esc(q?.number||'—')}<br><span class="muted">${esc(q?.client||'')}</span></td><td>${esc(p.type)}</td><td>${esc(p.method)}</td><td class="num amount">${money(p.amount)}</td><td>${esc(p.note||'—')}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has registrado entradas de dinero.</div>';
  $('clientList').innerHTML=data.clients.length?`<div class="scroll"><table><thead><tr><th>Cliente</th><th class="num">Cotizaciones</th><th class="num">Total cotizado</th><th class="num">Saldo</th><th></th></tr></thead><tbody>${data.clients.map((c,i)=>{const qs=data.quotes.filter(q=>q.client===c);return `<tr><td>${esc(c)}</td><td class="num">${qs.length}</td><td class="num">${money(qs.reduce((s,q)=>s+total(q),0))}</td><td class="num">${money(qs.reduce((s,q)=>s+balance(q),0))}</td><td>${qs.length?'':`<button class="danger x" data-act="delc" data-id="${i}" aria-label="Eliminar cliente">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay clientes registrados.</div>';
  $('clientOptions').innerHTML=data.clients.map(c=>`<option value="${esc(c)}">`).join('');
+ renderInv();
  renderCal();
  setSync();
 }
@@ -277,7 +295,7 @@ function nextNumber(){const n=data.quotes.map(q=>+((q.number.match(/(\d+)\s*$/)|
 
 function newQuote(){
  editingId=null;$('quoteForm').reset();$('qErr').textContent='';
- $('qNumber').value=nextNumber();$('qDate').value=today();setT('qStart','');setT('qEnd','');
+ $('qNumber').value=nextNumber();$('qDate').value=today();setT('qStart','');setT('qEnd','');setEq([]);
  $('qServices').value='Alquiler de equipo de sonido profesional';calcQ();
  $('quoteTitle').textContent='Nueva cotización';openModal('quoteModal')
 }
@@ -286,7 +304,7 @@ function editQuote(id){
  $('qNumber').value=q.number;$('qDate').value=q.date;$('qClient').value=q.client;$('qEvent').value=q.event||'';$('qPlace').value=q.place||'';
  setT('qStart',to24(q.start));setT('qEnd',to24(q.end));$('qNotes').value=q.notes||'';
  $('qServices').value=q.services.map(s=>s.name).join('\n');
- $('qEquipment').value=q.equipment.map(x=>`${x[0]} ${x[1]}`.trim()).join('\n');
+ setEq(q.equipment);
  $('qPrice').value=gross(q)||'';$('qDisc').value=q.disc||'';$('qDiscType').value=q.discType||'monto';calcQ();
  $('quoteTitle').textContent='Editar '+q.number;closeModal('detailModal');openModal('quoteModal')
 }
@@ -294,11 +312,12 @@ $('quoteForm').onsubmit=e=>{
  e.preventDefault();
  const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
  const services=lines($('qServices').value).map(name=>({name,price:0}));
- const equipment=lines($('qEquipment').value).map(l=>{if(l.includes('|')){const a=l.split('|');return [a[0].trim(),a.slice(1).join('|').trim()]}const m=l.match(/^(\d+(?:[.,]\d+)?)\s*(?:[:\-]\s*)?(.+)$/);return m?[m[1],m[2].trim()]:['',l]}).filter(x=>x[1]);
+ const equipment=getEq();
  const price=Number($('qPrice').value),disc=Number($('qDisc').value)||0,discType=$('qDiscType').value;
  if(!services.length){$('qErr').textContent='Escribe al menos un servicio.';return}
  if(!(price>0)){$('qErr').textContent='Escribe el precio total.';return}
  if(disc<0||(discType==='pct'?disc>100:disc>price)){$('qErr').textContent='El descuento no puede ser mayor que el precio.';return}
+ if($('eqRows').querySelector('.eq-av.bad')&&!eqWarned){eqWarned=true;$('qErr').textContent='Ojo: hay equipos que no alcanzan ese día (en rojo). Toca "Guardar cotización" otra vez para guardarla igual.';return}
  const num=$('qNumber').value.trim();
  if(data.quotes.some(q=>q.number===num&&q.id!==editingId)){$('qErr').textContent='Ya existe una cotización con el número '+num+'.';return}
  const q={id:editingId||'q'+Date.now(),number:num,date:$('qDate').value,client:$('qClient').value.trim(),event:$('qEvent').value.trim(),place:$('qPlace').value.trim(),start:to12($('qStart').value),end:to12($('qEnd').value),services,equipment,price,disc,discType,notes:$('qNotes').value.trim(),status:'Cotización pendiente'};
@@ -338,6 +357,38 @@ document.querySelectorAll('.tp').forEach(w=>{const id=w.dataset.for;
 function setT(id,v){const w=document.querySelector(`.tp[data-for="${id}"]`),m=String(v||'').match(/^(\d{2}):(\d{2})$/),hs=w.querySelector('.tp-h'),ms=w.querySelector('.tp-m'),ap=w.querySelector('.tp-ap');$(id).value=m?v:'';
  if(!m){hs.value='';ms.value='00';ap.value='pm';return}
  const H=+m[1];hs.value=String(H%12||12);ms.value=m[2];if(ms.value!==m[2]){ms.add(new Option(m[2]));ms.value=m[2]}ap.value=H>=12?'pm':'am'}
+const norm=s=>String(s||'').trim().toLowerCase();
+const invFind=n=>(data.inventory||[]).find(i=>norm(i.name)===norm(n));
+function usedOn(date,name,exceptId){return data.quotes.filter(q=>q.date===date&&q.id!==exceptId).reduce((s,q)=>s+q.equipment.filter(x=>norm(x[1])===norm(name)).reduce((a,x)=>a+(parseFloat(x[0])||0),0),0)}
+let eqWarned=false;
+function eqRow(qty,name){const d=document.createElement('div');d.className='eqr';d.innerHTML=`<input class="eq-q" type="number" inputmode="numeric" min="0" step="1" aria-label="Cantidad" placeholder="Cant."><input class="eq-n" list="invOptions" placeholder="Producto del almacén" aria-label="Producto"><button type="button" class="danger x" data-act="eqdel" aria-label="Quitar">✕</button><div class="eq-av small muted"></div>`;d.querySelector('.eq-q').value=qty||'';d.querySelector('.eq-n').value=name||'';$('eqRows').appendChild(d);return d}
+function setEq(list){$('eqRows').innerHTML='';(list.length?list:[['','']]).forEach(x=>eqRow(x[0],x[1]));eqCheck()}
+function eqCheck(){eqWarned=false;const date=$('qDate').value;$('eqRows').querySelectorAll('.eqr').forEach(r=>{const n=r.querySelector('.eq-n').value,q=parseFloat(r.querySelector('.eq-q').value)||0,el=r.querySelector('.eq-av'),it=invFind(n);el.classList.remove('bad');
+ if(!n.trim()){el.textContent='';return}
+ if(!it){el.textContent='No está en el almacén';return}
+ const used=usedOn(date,it.name,editingId),free=it.qty-used;el.classList.toggle('bad',q>free);
+ el.textContent=`Almacén: ${it.qty}${used?` · ocupados ese día: ${used}`:''} · disponibles: ${free}${q>free?` — faltan ${q-free}`:''}`})}
+const getEq=()=>[...$('eqRows').querySelectorAll('.eqr')].map(r=>[r.querySelector('.eq-q').value.trim(),r.querySelector('.eq-n').value.trim()]).filter(x=>x[1]);
+$('eqRows').addEventListener('input',eqCheck);$('qDate').addEventListener('change',eqCheck);
+function renderInv(){const inv=data.inventory||[];if(!$('invDate').value)$('invDate').value=today();const d=$('invDate').value;
+ $('invOptions').innerHTML=inv.map(i=>`<option value="${esc(i.name)}">`).join('');
+ $('catOptions').innerHTML=[...new Set(inv.map(i=>i.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+ if(!inv.length){$('invList').innerHTML=`<div class="empty">Todavía no hay productos en el almacén.${data.quotes.some(q=>q.equipment.length)?'<br><br><button class="secondary" data-act="invimp">Traer los equipos de mis cotizaciones</button>':''}</div>`;return}
+ const sorted=[...inv].sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.name.localeCompare(b.name));
+ $('invList').innerHTML=`<div class="scroll"><table><thead><tr><th>Producto</th><th class="num">En almacén</th><th class="num">Ocupado</th><th class="num">Disponible</th><th></th></tr></thead><tbody>${sorted.map(i=>{const u=usedOn(d,i.name,null),f=i.qty-u;return `<tr><td><b>${esc(i.name)}</b>${i.cat||i.note?`<br><span class="muted small">${esc([i.cat,i.note].filter(Boolean).join(' · '))}</span>`:''}</td><td class="num">${i.qty}</td><td class="num">${u||'—'}</td><td class="num amount" style="color:${f<0?'var(--red)':f===0?'var(--amber)':'var(--green)'}">${f}</td><td><button class="secondary x" data-act="edi" data-id="${esc(i.id)}">Editar</button></td></tr>`}).join('')}</tbody></table></div>`}
+$('invDate').onchange=renderInv;
+let invEditing=null;
+function openInv(id){const it=(data.inventory||[]).find(x=>x.id===id);invEditing=it?it.id:null;$('invForm').reset();$('iErr').textContent='';
+ $('invTitle').textContent=it?'Editar producto':'Ingresar producto';$('iDel').classList.toggle('hidden',!it);
+ if(it){$('iName').value=it.name;$('iQty').value=it.qty;$('iCat').value=it.cat||'';$('iNote').value=it.note||''}openModal('invModal')}
+$('invForm').onsubmit=e=>{e.preventDefault();data.inventory=data.inventory||[];const name=$('iName').value.trim(),qty=Math.max(0,Math.round(Number($('iQty').value)||0));
+ if(data.inventory.some(i=>norm(i.name)===norm(name)&&i.id!==invEditing)){$('iErr').textContent='Ese producto ya existe. Edítalo para cambiar la cantidad.';return}
+ const it={id:invEditing||'i'+Date.now(),name,qty,cat:$('iCat').value.trim(),note:$('iNote').value.trim()};
+ const k=data.inventory.findIndex(i=>i.id===invEditing);if(k>=0)data.inventory[k]=it;else data.inventory.push(it);
+ closeModal('invModal');persist(k>=0?'Producto actualizado':'Producto ingresado al almacén')};
+$('iDel').onclick=async()=>{const it=(data.inventory||[]).find(i=>i.id===invEditing);if(!it)return;closeModal('invModal');if(!await ask('Eliminar producto','¿Quitar '+it.name+' del almacén?'))return;data.inventory=data.inventory.filter(i=>i.id!==it.id);persist('Producto eliminado')};
+function importInv(){const m={};data.quotes.forEach(q=>q.equipment.forEach(([c,n])=>{const k=norm(n);if(!k)return;const v=parseFloat(c)||0;if(!m[k]||v>m[k].qty)m[k]={name:String(n).trim().replace(/^./,x=>x.toUpperCase()),qty:v}}));
+ data.inventory=Object.values(m).map((x,i)=>({id:'i'+Date.now()+i,name:x.name,qty:x.qty,cat:'',note:''}));persist('Se trajeron '+data.inventory.length+' productos. Revisa las cantidades.')}
 function calcQ(){const q={services:[],price:Number($('qPrice').value)||0,disc:Number($('qDisc').value)||0,discType:$('qDiscType').value},g=gross(q),d=discAmt(q);
  $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`:''}
 $('qPrice').oninput=$('qDisc').oninput=$('qDiscType').onchange=calcQ;
@@ -429,7 +480,7 @@ function backup(){
 function readRestore(){
  let d;try{d=JSON.parse($('rText').value)}catch(e){$('rErr').textContent='El texto no es un respaldo válido.';return}
  if(!valid(d)){$('rErr').textContent='El respaldo no tiene cotizaciones, entradas y clientes.';return}
- ask('Reemplazar datos',`Se cargarán ${d.quotes.length} cotización(es) y ${d.payments.length} entrada(s). Los datos actuales se perderán.`).then(y=>{if(!y)return;data=d;closeModal('restoreModal');showTab('dashboard');persist('Respaldo restaurado')})
+ ask('Reemplazar datos',`Se cargarán ${d.quotes.length} cotización(es) y ${d.payments.length} entrada(s). Los datos actuales se perderán.`).then(y=>{if(!y)return;data=d;if(!Array.isArray(data.inventory))data.inventory=[];closeModal('restoreModal');showTab('dashboard');persist('Respaldo restaurado')})
 }
 $('rFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('rText').value=r.result;$('rErr').textContent=''};r.readAsText(f)};
 $('rGo').onclick=readRestore;
@@ -442,6 +493,8 @@ document.addEventListener('click',e=>{
   case 'newq':newQuote();break;case 'pay':openPayment(id);break;case 'view':showDetail(id);break;
   case 'edit':editQuote(id);break;case 'delq':deleteQuote(id);break;case 'delp':deletePayment(id);break;
   case 'sheet':showSheet(id);break;
+  case 'newi':openInv();break;case 'edi':openInv(id);break;case 'invimp':importInv();break;
+  case 'eqadd':eqRow('','').querySelector('.eq-n').focus();break;case 'eqdel':b.closest('.eqr').remove();eqCheck();break;
   case 'inv':{const q=data.quotes.find(x=>x.id===id);if(q){q.invoiceDate=today();persist('Ahora es la Factura '+q.number);showDetail(id)}break}case 'pdf':downloadPDF(id,b);break;case 'wa':downloadPDF(id,b,true);break;
   case 'copyq':{const txt=quoteText(data.quotes.find(x=>x.id===id));if(NF&&!PC)NF.shareText(txt);else copy(txt,'Cotización copiada. Pégala en WhatsApp.');break}
   case 'print':{const q=data.quotes.find(x=>x.id===id);try{NF?NF.print(fileSafe('Cotizacion '+(q?q.number:''))):window.print()}catch(err){toast('No se pudo abrir la impresión.')}break}

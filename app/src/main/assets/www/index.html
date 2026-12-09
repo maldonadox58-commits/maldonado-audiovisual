@@ -56,6 +56,7 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td
 .ag{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ag:last-child{border-bottom:0}
 .ag-date{flex:none;width:54px;text-align:center;background:#eaf0f6;border-radius:10px;padding:7px 0;color:var(--navy)}.ag-date b{display:block;font-size:21px;line-height:1}.ag-date span{font-size:11px;text-transform:uppercase;font-weight:700}
 .ag-body{flex:1;font-size:14px}
+.tp{display:flex;gap:6px;align-items:center}.tp select{width:auto;flex:1;padding:10px 6px}.tp b{color:var(--muted)}
 .money-box{background:#f5f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
 .calc{margin-top:10px;font-size:14px;color:var(--muted)}.calc b{display:block;font-size:18px;color:var(--green);margin-top:2px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
@@ -117,8 +118,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
   <div class="mt"><label for="qEvent">Nombre del evento</label><input id="qEvent" placeholder="Ej. Orquesta Proa Naval"></div>
   <div class="mt"><label for="qPlace">Lugar</label><input id="qPlace" placeholder="Lugar del evento"></div>
   <div class="grid2 mt">
-   <div><label for="qStart">Hora de inicio</label><input id="qStart" type="time"></div>
-   <div><label for="qEnd">Hora de terminación</label><input id="qEnd" type="time"></div>
+   <div><label>Hora de inicio</label><div class="tp" data-for="qStart"></div><input type="hidden" id="qStart"></div>
+   <div><label>Hora de terminación</label><div class="tp" data-for="qEnd"></div><input type="hidden" id="qEnd"></div>
   </div>
   <div class="mt"><label for="qServices">Servicios incluidos (uno por línea)</label><textarea id="qServices" rows="3" placeholder="Sistema de sonido para orquesta&#10;Servicio de DJ" required></textarea></div>
   <div class="mt"><label for="qEquipment">Equipamiento (uno por línea: cantidad y descripción)</label><textarea id="qEquipment" rows="4" placeholder="14 pedestales para micrófonos&#10;2 subwoofers dobles (uno por lado)"></textarea></div>
@@ -276,14 +277,14 @@ function nextNumber(){const n=data.quotes.map(q=>+((q.number.match(/(\d+)\s*$/)|
 
 function newQuote(){
  editingId=null;$('quoteForm').reset();$('qErr').textContent='';
- $('qNumber').value=nextNumber();$('qDate').value=today();
+ $('qNumber').value=nextNumber();$('qDate').value=today();setT('qStart','');setT('qEnd','');
  $('qServices').value='Alquiler de equipo de sonido profesional';calcQ();
  $('quoteTitle').textContent='Nueva cotización';openModal('quoteModal')
 }
 function editQuote(id){
  const q=data.quotes.find(x=>x.id===id);if(!q)return;editingId=id;$('qErr').textContent='';
  $('qNumber').value=q.number;$('qDate').value=q.date;$('qClient').value=q.client;$('qEvent').value=q.event||'';$('qPlace').value=q.place||'';
- $('qStart').value=to24(q.start);$('qEnd').value=to24(q.end);$('qNotes').value=q.notes||'';
+ setT('qStart',to24(q.start));setT('qEnd',to24(q.end));$('qNotes').value=q.notes||'';
  $('qServices').value=q.services.map(s=>s.name).join('\n');
  $('qEquipment').value=q.equipment.map(x=>`${x[0]} ${x[1]}`.trim()).join('\n');
  $('qPrice').value=gross(q)||'';$('qDisc').value=q.disc||'';$('qDiscType').value=q.discType||'monto';calcQ();
@@ -331,6 +332,12 @@ async function deletePayment(id){
  if(!await ask('Eliminar entrada',`¿Borrar la entrada de ${money(p.amount)} del ${dateFmt(p.date)}?`))return;
  data.payments=data.payments.filter(x=>x.id!==id);closeModal('detailModal');persist('Entrada eliminada')
 }
+document.querySelectorAll('.tp').forEach(w=>{const id=w.dataset.for;
+ w.innerHTML=`<select class="tp-h" aria-label="Hora"><option value="">Hora</option>${[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<option>${h}</option>`).join('')}</select><b>:</b><select class="tp-m" aria-label="Minutos">${Array.from({length:12},(_,i)=>String(i*5).padStart(2,'0')).map(m=>`<option>${m}</option>`).join('')}</select><select class="tp-ap" aria-label="a. m. o p. m."><option value="am">a. m.</option><option value="pm" selected>p. m.</option></select>`;
+ w.onchange=()=>{const h=w.querySelector('.tp-h').value;if(!h){$(id).value='';return}let H=+h%12;if(w.querySelector('.tp-ap').value==='pm')H+=12;$(id).value=String(H).padStart(2,'0')+':'+w.querySelector('.tp-m').value}});
+function setT(id,v){const w=document.querySelector(`.tp[data-for="${id}"]`),m=String(v||'').match(/^(\d{2}):(\d{2})$/),hs=w.querySelector('.tp-h'),ms=w.querySelector('.tp-m'),ap=w.querySelector('.tp-ap');$(id).value=m?v:'';
+ if(!m){hs.value='';ms.value='00';ap.value='pm';return}
+ const H=+m[1];hs.value=String(H%12||12);ms.value=m[2];if(ms.value!==m[2]){ms.add(new Option(m[2]));ms.value=m[2]}ap.value=H>=12?'pm':'am'}
 function calcQ(){const q={services:[],price:Number($('qPrice').value)||0,disc:Number($('qDisc').value)||0,discType:$('qDiscType').value},g=gross(q),d=discAmt(q);
  $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`:''}
 $('qPrice').oninput=$('qDisc').oninput=$('qDiscType').onchange=calcQ;

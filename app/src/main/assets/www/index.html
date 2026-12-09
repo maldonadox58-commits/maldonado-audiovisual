@@ -58,6 +58,8 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td
 .ag-body{flex:1;font-size:14px}
 .tp{display:flex;gap:6px;align-items:center}.tp select{width:auto;flex:1;padding:10px 6px}.tp b{color:var(--muted)}
 .eqr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:8px}.eq-av{grid-column:1/-1;margin-top:-3px}.eq-av.bad{color:var(--red);font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:9px 14px;margin:0;font-size:15px;color:var(--text);background:#fff}.chips input{width:auto;margin:0}.chips label:has(input:checked){background:#eaf2fb;border-color:var(--blue);font-weight:700}
+.stc{display:flex;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.stc:last-child{border-bottom:0}.stc .who{flex:1;font-size:14px}.stc.back .who{opacity:.6}
 .money-box{background:#f5f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
 .calc{margin-top:10px;font-size:14px;color:var(--muted)}.calc b{display:block;font-size:18px;color:var(--green);margin-top:2px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
@@ -73,6 +75,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
  <div class="nav">
   <button class="active" data-tab="dashboard">Inicio</button>
   <button data-tab="calendar">Calendario</button>
+  <button data-tab="stage">Escenario</button>
   <button data-tab="quotes">Cotizaciones y facturas</button>
   <button data-tab="payments">Movimientos de dinero</button>
   <button data-tab="clients">Clientes</button>
@@ -96,6 +99,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
  <section id="calendar" class="hidden">
   <div class="panel"><div class="cal-head"><button class="secondary x" data-act="calprev" aria-label="Mes anterior">‹</button><h2 id="calTitle"></h2><button class="secondary x" data-act="caltoday">Hoy</button><button class="secondary x" data-act="calnext" aria-label="Mes siguiente">›</button></div><div class="cal" id="cal"></div><p class="muted small" style="margin:8px 0 0">Toca un día para ver sus actividades. Amarillo: pendiente · Azul: pago parcial · Verde: pagada.</p></div>
   <div class="panel" id="calList"><div class="row between"><h2 id="calDayTitle">Próximas actividades</h2><span id="calDayAct"></span></div><div id="calDay"></div></div>
+ </section>
+ <section id="stage" class="hidden">
+  <div class="panel">
+   <div class="row between"><h2>Equipos en escenario</h2><button class="green" data-act="stnew">＋ Entregar equipo</button></div>
+   <label for="stEvent">Evento</label><select id="stEvent"></select>
+   <div id="stSum" class="mt"></div>
+   <div id="stList" class="mt"></div>
+   <div class="actions mt"><button class="secondary" data-act="stcopy">Copiar del show anterior</button><button class="secondary" data-act="sttext">Enviar lista</button></div>
+  </div>
  </section>
  <section id="quotes" class="hidden">
   <div class="panel"><div class="row between"><h2>Cotizaciones y facturas</h2><button data-act="newq">＋ Crear cotización</button></div><div id="quoteList"></div></div>
@@ -176,6 +188,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
  <p class="small" id="rErr" style="color:var(--red)"></p>
  <div class="form-actions"><button type="button" class="secondary" data-close="restoreModal">Cancelar</button><button type="button" class="danger" id="rGo">Reemplazar datos</button></div>
 </div></div>
+
+<div class="modal" id="stModal"><div class="dialog" style="max-width:480px">
+ <h2 id="stTitle">Entregar equipo</h2><form id="stForm">
+ <div class="grid2"><div><label for="sName">Músico</label><input id="sName" list="musOptions" required placeholder="Nombre"><datalist id="musOptions"></datalist></div>
+ <div><label for="sRole">Instrumento / función</label><input id="sRole" list="roleOptions" placeholder="Ej. Pianista"><datalist id="roleOptions"><option value="Cantante"><option value="Pianista"><option value="Bajista"><option value="Baterista"><option value="Percusionista"><option value="Guitarrista"><option value="Trompeta"><option value="Saxofón"><option value="Trombón"><option value="Director"></datalist></div></div>
+ <label class="mt">Equipos que se lleva</label>
+ <div class="chips" id="sChips"></div>
+ <div class="mt"><label for="sOther">Otro equipo (opcional)</label><input id="sOther" list="invOptions" placeholder="Ej. Micrófono inalámbrico"></div>
+ <div class="mt"><label for="sRef">Número / canal (opcional)</label><input id="sRef" placeholder="Ej. P2 #3 · canal 5"></div>
+ <p class="small" id="sErr" style="color:var(--red)"></p>
+ <div class="form-actions"><button type="button" class="danger" id="sDel">Quitar</button><button type="button" class="secondary" data-close="stModal">Cancelar</button><button type="submit">Guardar</button></div>
+ </form></div></div>
 
 <div class="modal" id="invModal"><div class="dialog" style="max-width:460px">
  <h2 id="invTitle">Ingresar producto</h2><form id="invForm">
@@ -281,6 +305,7 @@ function render(){
  $('clientList').innerHTML=data.clients.length?`<div class="scroll"><table><thead><tr><th>Cliente</th><th class="num">Cotizaciones</th><th class="num">Total cotizado</th><th class="num">Saldo</th><th></th></tr></thead><tbody>${data.clients.map((c,i)=>{const qs=data.quotes.filter(q=>q.client===c);return `<tr><td>${esc(c)}</td><td class="num">${qs.length}</td><td class="num">${money(qs.reduce((s,q)=>s+total(q),0))}</td><td class="num">${money(qs.reduce((s,q)=>s+balance(q),0))}</td><td>${qs.length?'':`<button class="danger x" data-act="delc" data-id="${i}" aria-label="Eliminar cliente">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay clientes registrados.</div>';
  $('clientOptions').innerHTML=data.clients.map(c=>`<option value="${esc(c)}">`).join('');
  renderInv();
+ renderStage();
  renderCal();
  setSync();
 }
@@ -389,6 +414,42 @@ $('invForm').onsubmit=e=>{e.preventDefault();data.inventory=data.inventory||[];c
 $('iDel').onclick=async()=>{const it=(data.inventory||[]).find(i=>i.id===invEditing);if(!it)return;closeModal('invModal');if(!await ask('Eliminar producto','¿Quitar '+it.name+' del almacén?'))return;data.inventory=data.inventory.filter(i=>i.id!==it.id);persist('Producto eliminado')};
 function importInv(){const m={};data.quotes.forEach(q=>q.equipment.forEach(([c,n])=>{const k=norm(n);if(!k)return;const v=parseFloat(c)||0;if(!m[k]||v>m[k].qty)m[k]={name:String(n).trim().replace(/^./,x=>x.toUpperCase()),qty:v}}));
  data.inventory=Object.values(m).map((x,i)=>({id:'i'+Date.now()+i,name:x.name,qty:x.qty,cat:'',note:''}));persist('Se trajeron '+data.inventory.length+' productos. Revisa las cantidades.')}
+const ST_ITEMS=['In-ear','P2','Bodypack'];
+let stSel=null,stEditing=null;
+const stQuote=()=>data.quotes.find(q=>q.id===stSel);
+function stDefault(){const t=today(),qs=[...data.quotes].sort(sortEv),up=qs.find(q=>q.date>=t);return (up||qs[qs.length-1]||{}).id||null}
+function renderStage(){
+ const qs=[...data.quotes].sort(sortEv).reverse();
+ if(!stSel||!data.quotes.some(q=>q.id===stSel))stSel=stDefault();
+ $('stEvent').innerHTML=qs.length?qs.map(q=>`<option value="${esc(q.id)}">${dateFmt(q.date)} · ${esc(q.event||q.client)}${(q.stage||[]).some(s=>!s.back)?' · pendientes':''}</option>`).join(''):'<option value="">Primero crea una cotización</option>';
+ if(stSel)$('stEvent').value=stSel;
+ const q=stQuote(),list=q?(q.stage||[]):[],all=list.length,back=list.filter(s=>s.back).length;
+ $('stSum').innerHTML=all?`<div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0"><div class="card metric"><small>Entregados</small><strong>${all}</strong></div><div class="card metric"><small>Devueltos</small><strong style="color:var(--green)">${back}</strong></div><div class="card metric"><small>Pendientes</small><strong style="color:${all-back?'var(--red)':'var(--green)'}">${all-back}</strong></div></div>`:'';
+ $('stList').innerHTML=!q?'':all?list.map(s=>`<div class="stc${s.back?' back':''}"><div class="who"><b>${esc(s.name)}</b>${s.role?` <span class="muted">· ${esc(s.role)}</span>`:''}<br>${esc(s.items.join(', '))}${s.ref?` <span class="muted small">(${esc(s.ref)})</span>`:''}${s.back?`<br><span class="small" style="color:var(--green)">✓ Devuelto ${esc(s.backAt||'')}</span>`:''}</div><button class="secondary x" data-act="stedit" data-id="${esc(s.id)}">Editar</button><button class="${s.back?'secondary':'green'} x" data-act="stback" data-id="${esc(s.id)}">${s.back?'Deshacer':'Recibido'}</button></div>`).join(''):'<div class="empty">Nadie tiene equipos en este evento todavía.</div>';
+ const mus={};data.quotes.forEach(x=>(x.stage||[]).forEach(s=>mus[s.name]=1));
+ $('musOptions').innerHTML=Object.keys(mus).map(n=>`<option value="${esc(n)}">`).join('');
+}
+$('stEvent').onchange=()=>{stSel=$('stEvent').value;renderStage()};
+$('sName').addEventListener('change',()=>{if($('sRole').value)return;let r='';data.quotes.forEach(x=>(x.stage||[]).forEach(s=>{if(norm(s.name)===norm($('sName').value)&&s.role)r=s.role}));$('sRole').value=r});
+function openStage(id){const q=stQuote();if(!q){toast('Primero crea una cotización.');return}const s=(q.stage||[]).find(x=>x.id===id);stEditing=s?s.id:null;
+ $('stForm').reset();$('sErr').textContent='';$('stTitle').textContent=s?'Editar entrega':'Entregar equipo';$('sDel').classList.toggle('hidden',!s);
+ $('sChips').innerHTML=ST_ITEMS.map(i=>`<label><input type="checkbox" value="${i}"${s&&s.items.includes(i)?' checked':''}> ${i}</label>`).join('');
+ if(s){$('sName').value=s.name;$('sRole').value=s.role||'';$('sOther').value=s.items.filter(i=>!ST_ITEMS.includes(i)).join(', ');$('sRef').value=s.ref||''}
+ openModal('stModal')}
+$('stForm').onsubmit=e=>{e.preventDefault();const q=stQuote();if(!q)return;q.stage=q.stage||[];
+ const items=[...$('sChips').querySelectorAll('input:checked')].map(i=>i.value).concat($('sOther').value.split(',').map(x=>x.trim()).filter(Boolean));
+ if(!items.length){$('sErr').textContent='Marca al menos un equipo.';return}
+ const k=q.stage.findIndex(x=>x.id===stEditing),old=q.stage[k];
+ const s={id:stEditing||'s'+Date.now(),name:$('sName').value.trim(),role:$('sRole').value.trim(),items,ref:$('sRef').value.trim(),back:old?old.back:false,backAt:old?old.backAt:''};
+ if(k>=0)q.stage[k]=s;else q.stage.push(s);closeModal('stModal');persist(k>=0?'Entrega actualizada':`${s.name} tiene: ${items.join(', ')}`)};
+$('sDel').onclick=async()=>{const q=stQuote(),s=q&&(q.stage||[]).find(x=>x.id===stEditing);if(!s)return;closeModal('stModal');if(!await ask('Quitar entrega','¿Quitar a '+s.name+' de la lista?'))return;q.stage=q.stage.filter(x=>x.id!==s.id);persist('Entrega quitada')};
+function stBack(id){const q=stQuote(),s=q&&(q.stage||[]).find(x=>x.id===id);if(!s)return;s.back=!s.back;s.backAt=s.back?to12(new Date().toTimeString().slice(0,5)):'';const left=q.stage.filter(x=>!x.back).length;persist(s.back?(left?`Recibido de ${s.name}. Faltan ${left}.`:'¡Todo devuelto! ✓'):'Marcado como pendiente')}
+function stCopy(){const q=stQuote();if(!q)return;const others=data.quotes.filter(x=>x.id!==q.id&&(x.stage||[]).length).sort(sortEv),prev=others.filter(x=>x.date<=q.date).pop()||others.pop();
+ if(!prev){toast('No hay otro show con entregas para copiar.');return}
+ const cur=q.stage||[];q.stage=cur.concat(prev.stage.filter(s=>!cur.some(x=>norm(x.name)===norm(s.name))).map((s,i)=>({...s,id:'s'+Date.now()+i,back:false,backAt:''})));persist('Copiado del show del '+dateFmt(prev.date))}
+function stText(){const q=stQuote();if(!q||!(q.stage||[]).length){toast('La lista está vacía.');return}
+ const t=`EQUIPOS EN ESCENARIO\n${q.event||q.client} · ${dateFmt(q.date)}\n\n${q.stage.map(s=>`${s.back?'✅':'⬜'} ${s.name}${s.role?' ('+s.role+')':''}: ${s.items.join(', ')}${s.ref?' – '+s.ref:''}`).join('\n')}\n\nPendientes: ${q.stage.filter(s=>!s.back).length} de ${q.stage.length}`;
+ if(typeof NF!=='undefined'&&NF&&!NF.desktop)NF.shareText(t);else copy(t,'Lista copiada. Pégala en WhatsApp.')}
 function calcQ(){const q={services:[],price:Number($('qPrice').value)||0,disc:Number($('qDisc').value)||0,discType:$('qDiscType').value},g=gross(q),d=discAmt(q);
  $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`:''}
 $('qPrice').oninput=$('qDisc').oninput=$('qDiscType').onchange=calcQ;
@@ -403,7 +464,7 @@ function showDetail(id){
  <p>${discAmt(q)?`<b>Precio:</b> ${money(gross(q))}<br><b>${discLbl(q)}:</b> −${money(discAmt(q))}<br>`:''}<b>Total ${isInv(q)?'facturado':'cotizado'}:</b> ${money(total(q))}<br><b>Dinero recibido:</b> ${money(received(q))}<br><b>Saldo pendiente:</b> ${money(balance(q))}</p>
  <h3>Entradas registradas</h3>${ps.length?`<table><tbody>${ps.map(p=>`<tr><td>${dateFmt(p.date)} · ${esc(p.type)} · ${esc(p.method)}${p.note?`<br><span class="muted small">${esc(p.note)}</span>`:''}</td><td class="num">${money(p.amount)}</td><td><button class="danger x" data-act="delp" data-id="${esc(p.id)}" aria-label="Eliminar entrada">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Todavía no hay pagos registrados.</p>'}
  <p class="muted small">${esc(q.notes)}</p>
- <div class="actions"><button data-act="sheet" data-id="${esc(q.id)}">Ver ${isInv(q)?'factura':'cotización'} para imprimir / enviar</button>${isInv(q)?'':`<button class="secondary" data-act="inv" data-id="${esc(q.id)}">Convertir en factura</button>`}<button class="green" data-act="pay" data-id="${esc(q.id)}">Registrar entrada</button><button class="secondary" data-act="edit" data-id="${esc(q.id)}">Editar</button><button class="danger" data-act="delq" data-id="${esc(q.id)}">Eliminar</button></div>`;
+ <div class="actions"><button data-act="sheet" data-id="${esc(q.id)}">Ver ${isInv(q)?'factura':'cotización'} para imprimir / enviar</button>${isInv(q)?'':`<button class="secondary" data-act="inv" data-id="${esc(q.id)}">Convertir en factura</button>`}<button class="green" data-act="pay" data-id="${esc(q.id)}">Registrar entrada</button><button class="secondary" data-act="stq" data-id="${esc(q.id)}">🎧 Escenario</button><button class="secondary" data-act="edit" data-id="${esc(q.id)}">Editar</button><button class="danger" data-act="delq" data-id="${esc(q.id)}">Eliminar</button></div>`;
  openModal('detailModal')
 }
 function quoteText(q){
@@ -493,6 +554,8 @@ document.addEventListener('click',e=>{
   case 'newq':newQuote();break;case 'pay':openPayment(id);break;case 'view':showDetail(id);break;
   case 'edit':editQuote(id);break;case 'delq':deleteQuote(id);break;case 'delp':deletePayment(id);break;
   case 'sheet':showSheet(id);break;
+  case 'stnew':openStage();break;case 'stedit':openStage(id);break;case 'stback':stBack(id);break;case 'stcopy':stCopy();break;case 'sttext':stText();break;
+  case 'stq':stSel=id;closeModal('detailModal');showTab('stage');renderStage();break;
   case 'newi':openInv();break;case 'edi':openInv(id);break;case 'invimp':importInv();break;
   case 'eqadd':eqRow('','').querySelector('.eq-n').focus();break;case 'eqdel':b.closest('.eqr').remove();eqCheck();break;
   case 'inv':{const q=data.quotes.find(x=>x.id===id);if(q){q.invoiceDate=today();persist('Ahora es la Factura '+q.number);showDetail(id)}break}case 'pdf':downloadPDF(id,b);break;case 'wa':downloadPDF(id,b,true);break;

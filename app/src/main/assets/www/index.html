@@ -61,6 +61,7 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:9px 14px;margin:0;font-size:15px;color:var(--text);background:#fff}.chips input{width:auto;margin:0}.chips label:has(input:checked){background:#eaf2fb;border-color:var(--blue);font-weight:700}
 .stc{display:flex;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.stc:last-child{border-bottom:0}.stc .who{flex:1;font-size:14px}.stc.back .who{opacity:.6}
 img.logo{padding:0;border:0;object-fit:cover;background:#14243a}
+.xr{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:6px;align-items:center;margin-bottom:8px}
 .money-box{background:#f5f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
 .calc{margin-top:10px;font-size:14px;color:var(--muted)}.calc b{display:block;font-size:18px;color:var(--green);margin-top:2px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
@@ -167,6 +168,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
    </div>
    <div id="qCalc" class="calc"></div>
   </div>
+  <div class="mt"><label>Gastos de esta actividad <span class="muted" style="font-weight:400">(no lo ve el cliente)</span></label><div id="xRows"></div><button type="button" class="secondary x" data-act="xadd">＋ Agregar gasto</button></div>
   <div class="mt"><label for="qNotes">Notas / condiciones</label><textarea id="qNotes" rows="2" placeholder="Condiciones del servicio, horario límite, etc."></textarea></div>
   <p class="muted small" id="qErr" style="color:var(--red)"></p>
   <div class="form-actions"><button type="button" class="secondary" data-close="quoteModal">Cancelar</button><button type="submit">Guardar cotización</button></div>
@@ -252,7 +254,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
 const KEY='maldonado_audiovisual_admin_v1';
 const NF=window.NativeFiles||null,PC=!!(NF&&NF.desktop);
 const $=id=>document.getElementById(id);
-const money=n=>'RD$'+Number(n||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>(Number(n)<0?'−':'')+'RD$'+Math.abs(Number(n||0)).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateFmt=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
@@ -347,7 +349,7 @@ function nextNumber(){const n=data.quotes.map(q=>+((q.number.match(/(\d+)\s*$/)|
 
 function newQuote(){
  editingId=null;$('quoteForm').reset();$('qErr').textContent='';
- $('qNumber').value=nextNumber();$('qDate').value=today();setT('qStart','');setT('qEnd','');setEq([]);
+ $('qNumber').value=nextNumber();$('qDate').value=today();setT('qStart','');setT('qEnd','');setEq([]);setX([]);
  $('qServices').value='Alquiler de equipo de sonido profesional';calcQ();
  $('quoteTitle').textContent='Nueva cotización';openModal('quoteModal')
 }
@@ -356,7 +358,7 @@ function editQuote(id){
  $('qNumber').value=q.number;$('qDate').value=q.date;$('qClient').value=q.client;$('qEvent').value=q.event||'';$('qPlace').value=q.place||'';
  setT('qStart',to24(q.start));setT('qEnd',to24(q.end));$('qNotes').value=q.notes||'';
  $('qServices').value=q.services.map(s=>s.name).join('\n');
- setEq(q.equipment);$('qPhone').value=(data.phones||{})[q.client]||'';
+ setEq(q.equipment);$('qPhone').value=(data.phones||{})[q.client]||'';setX(expOf(q));
  $('qPrice').value=gross(q)||'';$('qDisc').value=q.disc||'';$('qDiscType').value=q.discType||'monto';calcQ();
  $('quoteTitle').textContent='Editar '+q.number;closeModal('detailModal');openModal('quoteModal')
 }
@@ -376,6 +378,7 @@ $('quoteForm').onsubmit=e=>{
  if(!data.clients.includes(q.client))data.clients.push(q.client);
  {const ph=$('qPhone').value.trim();if(ph){data.phones=data.phones||{};data.phones[q.client]=ph}}
  const i=data.quotes.findIndex(x=>x.id===editingId);if(i>=0&&data.quotes[i].invoiceDate)q.invoiceDate=data.quotes[i].invoiceDate;if(i>=0)data.quotes[i]=q;else data.quotes.push(q);
+ {const rows=getX(),old=(data.expenses||[]).filter(x=>x.quoteId===q.id);data.expenses=(data.expenses||[]).filter(x=>x.quoteId!==q.id).concat(rows.map((e,k)=>{const o=old.find(x=>x.id===e.id);return {id:e.id||'x'+Date.now()+k,quoteId:q.id,date:o?o.date:(q.date||today()),concept:e.concept||'Gasto',amount:e.amount,note:o?o.note||'':''}}))}
  closeModal('quoteModal');showTab('quotes');persist(editingId?'Cotización actualizada':'Cotización guardada');editingId=null
 };
 async function deleteQuote(id){
@@ -562,8 +565,13 @@ function renderLoad(){const q=stQuote(),eq=q?q.equipment.filter(x=>x[1]):[];if(d
 $('ldList').addEventListener('change',e=>{const c=e.target.closest('[data-ld]'),q=stQuote();if(!c||!q)return;q.load=q.load||{};const s=q.load[c.dataset.k]=q.load[c.dataset.k]||{};s[c.dataset.ld]=c.checked;if(c.dataset.ld==='back'&&c.checked)s.out=true;persist(c.checked?(c.dataset.ld==='out'?'Marcado: salió':'Marcado: regresó'):'Desmarcado')});
 $('ldNote').addEventListener('change',()=>{const q=stQuote();if(!q)return;q.loadNote=$('ldNote').value.trim();persist('Nota guardada')});
 $('qClient').addEventListener('change',()=>{const p=(data.phones||{})[$('qClient').value.trim()];if(p&&!$('qPhone').value)$('qPhone').value=p});
+function xRow(c,m,id){const d=document.createElement('div');d.className='xr';if(id)d.dataset.id=id;d.innerHTML=`<input class="x-c" list="expOptions" placeholder="Concepto (ej. Pago a técnico)" aria-label="Concepto del gasto"><input class="x-m" type="number" inputmode="decimal" min="0" step="0.01" placeholder="RD$" aria-label="Monto"><button type="button" class="danger x" data-act="xdel" aria-label="Quitar gasto">✕</button>`;d.querySelector('.x-c').value=c||'';d.querySelector('.x-m').value=m||'';$('xRows').appendChild(d);return d}
+function setX(list){$('xRows').innerHTML='';list.forEach(x=>xRow(x.concept,x.amount,x.id));calcQ()}
+const getX=()=>[...$('xRows').querySelectorAll('.xr')].map(r=>({id:r.dataset.id||'',concept:r.querySelector('.x-c').value.trim(),amount:Number(r.querySelector('.x-m').value)||0})).filter(x=>x.concept||x.amount>0);
+const xLine=t=>{const x=getX().reduce((s,e)=>s+e.amount,0);return x>0?`<div style="margin-top:8px;font-size:15px;color:var(--text)">Gastos: <span style="color:var(--red);font-weight:700">−${money(x)}</span><br>Ganancia: <span style="font-size:18px;font-weight:800;color:${t-x<0?'var(--red)':'var(--navy)'}">${money(t-x)}</span></div>`:''};
+$('xRows').addEventListener('input',()=>calcQ());
 function calcQ(){const q={services:[],price:Number($('qPrice').value)||0,disc:Number($('qDisc').value)||0,discType:$('qDiscType').value},g=gross(q),d=discAmt(q);
- $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`:''}
+ $('qCalc').innerHTML=g?(d?`Precio ${money(g)} − ${discLbl(q)} ${money(d)}`:'')+`<b>Total a cobrar: ${money(g-d)}</b>`+xLine(g-d):''}
 $('qPrice').oninput=$('qDisc').oninput=$('qDiscType').onchange=calcQ;
 $('clientForm').onsubmit=e=>{e.preventDefault();const n=$('cName').value.trim();if(n&&!data.clients.includes(n))data.clients.push(n);closeModal('clientModal');persist('Cliente guardado')};
 
@@ -665,6 +673,7 @@ document.addEventListener('click',e=>{
   case 'newq':newQuote();break;case 'pay':openPayment(id);break;case 'view':showDetail(id);break;
   case 'edit':editQuote(id);break;case 'delq':deleteQuote(id);break;case 'delp':deletePayment(id);break;
   case 'sheet':showSheet(id);break;
+  case 'xadd':xRow('','').querySelector('.x-c').focus();break;case 'xdel':b.closest('.xr').remove();calcQ();break;
   case 'rcpt':showReceipt(id);break;case 'rtxt':sendText(rcText(id),rcClient(id));break;case 'rpdf':rcPDF(id,b,false);break;case 'rwa':rcPDF(id,b,true);break;
   case 'expnew':openExp();break;case 'expq':openExp(id);break;case 'delx':delExp(id);break;
   case 'ldall':{const q=stQuote();if(q){q.load=q.load||{};q.equipment.forEach(x=>{const k=norm(x[1]);q.load[k]=Object.assign(q.load[k]||{},{out:true})});persist('Todo marcado como salido')}break}
